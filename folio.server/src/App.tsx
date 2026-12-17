@@ -30,6 +30,29 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [editorMenu, setEditorMenu] = useState<{ blockId: string; kind: 'slash' | 'mention'; query: string; index: number; start: number } | null>(null);
+  const slashItems = [
+    { label: 'Text', detail: 'Plain paragraph', command: '/text', type: 0 },
+    { label: 'Heading 1', detail: 'Large section heading', command: '/h1', type: 1 },
+    { label: 'Heading 2', detail: 'Medium section heading', command: '/h2', type: 2 },
+    { label: 'Heading 3', detail: 'Small section heading', command: '/h3', type: 3 },
+    { label: 'To-do', detail: 'Task with checkbox', command: '/todo', type: 7 },
+    { label: 'Bulleted list', detail: 'Unordered list item', command: '/bullet', type: 8 },
+    { label: 'Numbered list', detail: 'Numbered list item', command: '/numbered', type: 9 },
+    { label: 'Quote', detail: 'Quoted text', command: '/quote', type: 11 },
+    { label: 'Divider', detail: 'Horizontal separator', command: '/divider', type: 12 },
+    { label: 'Code', detail: 'Code block', command: '/code', type: 13 },
+    { label: 'Inline code', detail: 'Monospaced text', command: '/inline-code', type: 15 },
+    { label: 'Image', detail: 'Image block', command: '/image', type: 16 },
+    { label: 'Callout', detail: 'Information callout', command: '/callout', type: 17 },
+    { label: 'Warning', detail: 'Warning callout', command: '/warning', type: 19 },
+    { label: 'Example', detail: 'Example or exercise', command: '/example', type: 20 },
+  ];
+  const editorSuggestions = editorMenu?.kind === 'slash'
+    ? slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(editorMenu.query.toLowerCase()))
+    : editorMenu?.kind === 'mention'
+      ? pages.filter(page => page.title.toLowerCase().includes(editorMenu.query.toLowerCase())).map(page => ({ label: page.title || 'Untitled', detail: 'Mention page', command: '@' + (page.title || 'Untitled'), type: -1 }))
+      : [];
   const selectedPage = pages.find(page => page.id === pageId);
   const filteredPages = useMemo(() => pages.filter(page => page.title.toLowerCase().includes(query.toLowerCase())), [pages, query]);
 
@@ -116,7 +139,7 @@ function App() {
     setBlocks(old => old.map(item => item.id === block.id ? updated : item)); await refreshQueue();
   }
   async function runSlashCommand(block: Block, raw: string) {
-    const command = raw.trim().split(/\\s+/)[0].toLowerCase();
+    const command = raw.trim().split(/\s+/)[0].toLowerCase();
     const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20 };
     const type = commands[command];
     if (type === undefined) return false;
@@ -190,9 +213,42 @@ function App() {
                 value={block.content}
                 rows={Math.max(1, Math.min(8, block.content.split('\n').length))}
                 placeholder={block.type === 8 || block.type === 9 ? 'List item' : block.type === 7 ? 'Task — press Enter for another' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : block.type === 15 ? 'Inline code…' : block.type === 17 ? 'Information callout…' : block.type === 18 ? 'Danger zone…' : block.type === 19 ? 'Warning…' : block.type === 20 ? 'Example or exercise…' : 'Type / for a block command…'}
-                onChange={e => editBlock(block, e.target.value)}
-                onBlur={() => void persistBlock({ ...block, content: blocks.find(item => item.id === block.id)?.content ?? block.content })}
+                onChange={e => {
+                  const value = e.target.value;
+                  void editBlock(block, value);
+                  const beforeCaret = value.slice(0, e.target.selectionStart);
+                  const match = beforeCaret.match(/(^|\s)(\/|@)([^\s]*)$/);
+                  if (match) {
+                    const kind = match[2] === '/' ? 'slash' : 'mention';
+                    setEditorMenu({ blockId: block.id, kind, query: match[3], index: 0, start: e.target.selectionStart - match[0].length + match[1].length });
+                  } else setEditorMenu(null);
+                }}
+                onBlur={() => { window.setTimeout(() => setEditorMenu(current => current?.blockId === block.id ? null : current), 120); void persistBlock({ ...block, content: blocks.find(item => item.id === block.id)?.content ?? block.content }); }}
                 onKeyDown={event => {
+                  if (editorMenu?.blockId === block.id && editorSuggestions.length) {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      setEditorMenu(current => current ? { ...current, index: (current.index + (event.key === 'ArrowDown' ? 1 : -1) + editorSuggestions.length) % editorSuggestions.length } : current);
+                      return;
+                    }
+                    if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) {
+                      event.preventDefault();
+                      const suggestion = editorSuggestions[editorMenu.index];
+                      if (suggestion) {
+                        if (editorMenu.kind === 'slash') {
+                          const remainder = block.content.slice(editorMenu.start).replace(/^\\/[^\\s]*\\s?/, '');
+                          void runSlashCommand(block, (suggestion.command + ' ' + remainder).trimEnd());
+                        } else {
+                          const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                          const nextContent = block.content.slice(0, editorMenu.start) + suggestion.command + ' ' + block.content.slice(tokenEnd);
+                          void editBlock(block, nextContent);
+                        }
+                      }
+                      setEditorMenu(null);
+                      return;
+                    }
+                    if (event.key === 'Escape') { event.preventDefault(); setEditorMenu(null); return; }
+                  }
                   if (event.key === 'Enter' && !event.shiftKey && block.content.trim().startsWith('/')) { event.preventDefault(); void runSlashCommand(block, block.content); return; }
                   if (event.key === 'Enter' && !event.shiftKey && (block.type === 8 || block.type === 9 || block.type === 7)) {
                     event.preventDefault();
@@ -200,6 +256,17 @@ function App() {
                   }
                 }}
               />
+              {editorMenu?.blockId === block.id && editorSuggestions.length > 0 && <div className="editor-autocomplete" role="listbox">
+                <div className="autocomplete-heading">{editorMenu.kind === 'slash' ? 'BLOCKS' : 'PAGES'} <span>↑ ↓ navigate · Tab insert</span></div>
+                {editorSuggestions.slice(0, 9).map((item, index) => <button type="button" role="option" aria-selected={index === editorMenu.index} className={index === editorMenu.index ? 'selected' : ''} key={item.command} onMouseDown={event => event.preventDefault()} onClick={() => {
+                  if (editorMenu.kind === 'slash') void runSlashCommand(block, item.command);
+                  else {
+                    const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                    void editBlock(block, block.content.slice(0, editorMenu.start) + item.command + ' ' + block.content.slice(tokenEnd));
+                  }
+                  setEditorMenu(null);
+                }}><strong>{item.label}</strong><span>{item.detail}</span><kbd>{item.command}</kbd></button>)}
+              </div>}
             </div>)}
           </div>
           <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›'][index]}</span>{name}</button>)}</div>}</div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
