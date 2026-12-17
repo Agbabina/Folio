@@ -1,4 +1,4 @@
-﻿<Application x:Class="Folio.Desktop.App"
+<Application x:Class="Folio.Desktop.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Folio.Desktop"
@@ -17,7 +17,7 @@
                     </GeometryDrawing>
                     <GeometryDrawing Brush="#F5F4F7" Geometry="M 72,48 C 72,36 82,28 96,28 H 204 C 204,45 194,55 177,55 H 111 V 104 H 185 C 185,121 175,131 158,131 H 111 V 201 C 111,219 98,230 72,230 Z"/>
                     <GeometryDrawing Brush="#F26B2B" Geometry="M 72,146 C 83,133 95,131 111,131 V 151 C 96,151 84,157 72,171 Z"/>
-                    <GeometryDrawing Brush="#F26B2B" Geometry="M 72,48 C 72,36 82,28 96,28 H 204 C 204,35 202,42 198,48 Z" Opacity="0.08"/>
+                    <GeometryDrawing Brush="#14F26B2B" Geometry="M 72,48 C 72,36 82,28 96,28 H 204 C 204,35 202,42 198,48 Z"/>
                 </DrawingGroup>
             </DrawingImage.Drawing>
         </DrawingImage>
