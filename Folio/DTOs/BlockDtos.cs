@@ -7,7 +7,8 @@ public record CreateBlockDto(
     Guid PageId,
     [EnumDataType(typeof(BlockType))] BlockType Type,
     [Required(AllowEmptyStrings = true), StringLength(100_000)] string Content,
-    int Position
+    int Position,
+    Guid? Id = null
 );
 
 public record UpdateBlockDto(
