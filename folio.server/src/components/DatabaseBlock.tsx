@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Block } from '../lib/folio';
+import './DatabaseBlock.css';
 
 type Property = { id: string; name: string; kind: 'text' | 'status' | 'date' | 'number' | 'select' };
 type RecordRow = { id: string; values: Record<string, string> };
