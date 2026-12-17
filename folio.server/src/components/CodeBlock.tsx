@@ -9,7 +9,7 @@ import { EditorView } from '@codemirror/view';
 import { ChevronDown, Copy, MoreHorizontal } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
-type CodeLanguage = 'typescript' | 'javascript' | 'python' | 'cpp' | 'json' | 'sql';
+type CodeLanguage = 'typescript' | 'javascript' | 'csharp' | 'java' | 'cpp' | 'c' | 'python' | 'json' | 'sql' | 'html' | 'css' | 'razor';
 
 type CodeBlockProps = {
   value: string;
@@ -23,9 +23,15 @@ const languageLabels: Record<CodeLanguage, string> = {
   typescript: 'TypeScript',
   javascript: 'JavaScript',
   python: 'Python',
+  csharp: 'C#',
+  java: 'Java',
   cpp: 'C++',
+  c: 'C',
   json: 'JSON',
-  sql: 'SQL'
+  sql: 'SQL',
+  html: 'HTML',
+  css: 'CSS',
+  razor: 'Razor'
 };
 
 export function CodeBlock({ value, theme, onChange, autoIndent = true, autoCloseBrackets = true }: CodeBlockProps) {
@@ -36,7 +42,13 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
     switch (language) {
       case 'javascript': return javascript();
       case 'python': return python();
-      case 'cpp': return cpp();
+      case 'csharp':
+      case 'java':
+      case 'cpp':
+      case 'c': return cpp();
+      case 'html':
+      case 'css':
+      case 'razor': return javascript();
       case 'json': return json();
       case 'sql': return sql();
       case 'typescript':
@@ -93,7 +105,7 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
         <div className="code-window-controls" aria-label="Editor window controls">
           <span className="control-red" /><span className="control-green" /><span className="control-blue" />
         </div>
-        <div className="code-file-name"><span className="code-file-dot" /> untitled.{language === 'typescript' ? 'ts' : language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'cpp' ? 'cpp' : language}</div>
+        <div className="code-file-name"><span className="code-file-dot" /> untitled.{language === 'typescript' ? 'ts' : language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'csharp' ? 'cs' : language === 'java' ? 'java' : language === 'cpp' ? 'cpp' : language === 'c' ? 'c' : language}</div>
         <button className="code-icon-button" onClick={copyCode} title="Copy code" aria-label="Copy code">{copied ? 'Copied' : <Copy size={14} />}</button>
         <button className="code-icon-button" title="More code actions" aria-label="More code actions"><MoreHorizontal size={16} /></button>
       </div>
