@@ -7,6 +7,20 @@ type MathBlockProps = {
   onRemove: () => void;
 };
 
+const displayEnvironment = /^\\begin\{(?:equation|align|gather|multline|alignat|flalign|eqnarray)\*?\}/;
+
+function prepareMathSource(source: string): string {
+  const trimmed = source.trim();
+  if (!trimmed) return '\\[\\,\\]';
+
+  // These environments already establish their own display-math context.
+  if (trimmed.startsWith('\\[') || trimmed.startsWith('$') || displayEnvironment.test(trimmed)) {
+    return trimmed;
+  }
+
+  return '\\[' + trimmed + '\\]';
+}
+
 export function MathBlock({ value, onChange, onRemove }: MathBlockProps) {
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -17,7 +31,7 @@ export function MathBlock({ value, onChange, onRemove }: MathBlockProps) {
     const typeset = async () => {
       if (!window.MathJax?.typesetPromise) return;
       window.MathJax.typesetClear?.([element]);
-      element.textContent = value.trim() ? '\\[' + value + '\\]' : '\\[\\,\\]';
+      element.textContent = prepareMathSource(value);
       try {
         await window.MathJax.typesetPromise([element]);
       } catch {
