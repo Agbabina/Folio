@@ -10,8 +10,8 @@ import { RichTextBlock } from './components/editor/RichTextBlock';
 import './App.css';
 import './styles/editor.css';
 
-const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table', 'Math equation'];
-const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22, 24];
+const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table', 'Math equation', 'Active recall', 'Flashcard'];
+const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22, 24, 25, 26];
 const iconFor = (page: Page) => page.icon || '📄';
 
 function TableBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
@@ -268,7 +268,7 @@ function App() {
     const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 24, '/equation': 24, '/recall': 25, '/flashcard': 26 };
     const type = commands[command];
     if (type === undefined) return false;
-    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 || type === 24 ? '\\frac{a}{b}' : '');
+    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 25 ? 'Question\\nAnswer' : type === 26 ? JSON.stringify({ front: '', back: '' }) : type === 23 || type === 24 ? '\\frac{a}{b}' : '');
     const updated = await updateBlock(block, content, type);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item));
     await refreshQueue(); return true;
