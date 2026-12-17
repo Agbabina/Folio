@@ -217,7 +217,7 @@ function App() {
                   const value = e.target.value;
                   void editBlock(block, value);
                   const beforeCaret = value.slice(0, e.target.selectionStart);
-                  const match = beforeCaret.match(/(^|\\s)(\\/|@)([^\\s]*)$/);
+                  const match = beforeCaret.match(/(^|\s)(\/|@)([^\s]*)$/);
                   if (match) {
                     const kind = match[2] === '/' ? 'slash' : 'mention';
                     setEditorMenu({ blockId: block.id, kind, query: match[3], index: 0, start: e.target.selectionStart - match[0].length + match[1].length });
