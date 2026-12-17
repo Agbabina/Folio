@@ -34,3 +34,21 @@
 .folio-table tr:first-child{background:#f7f5fa;font-weight:700}
 .table-actions{display:flex;gap:7px;margin-top:7px}
 .table-actions button{border:1px solid #ece8f1;border-radius:6px;background:white;padding:5px 8px;color:#81778f;font-size:10px}
+
+/* Editor preferences and display-math blocks */
+.folio-settings-backdrop{position:fixed;inset:0;z-index:50;background:#17151d66;backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
+.folio-settings-dialog{width:min(480px,100%);background:#fff;border:1px solid #ece8f1;border-radius:16px;padding:22px;box-shadow:0 24px 80px #17121f35;color:#383440}
+.folio-settings-title{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.folio-settings-title span,.math-template-row>span{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#9b94a5}
+.folio-settings-title h2{font-size:21px;margin:5px 0 0}
+.folio-settings-title button{border:0;background:#f4f2f6;border-radius:8px;width:30px;height:30px;font-size:20px;color:#777}
+.folio-setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid #f0edf3}
+.folio-setting-row span{display:flex;flex-direction:column;gap:4px}
+.folio-setting-row strong{font-size:12px}.folio-setting-row small{font-size:10px;color:#918b99}
+.folio-setting-row select{border:1px solid #e8e3ed;border-radius:7px;background:white;padding:8px;color:#5d5666;font-size:11px}
+.folio-setting-row input{width:17px;height:17px;accent-color:#806bb0}
+.folio-settings-note{margin:13px 0 0;color:#96909c;font-size:10px}
+.math-template-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}
+.math-template-row button{border:1px solid #e9e5ed;border-radius:6px;background:#fff;padding:5px 8px;color:#71687d;font-size:10px}
+.math-template-row button:hover{background:#f4f1fa;border-color:#cfc4e3}
+.math-block-card{flex:1;min-width:0}
