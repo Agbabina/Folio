@@ -1,0 +1,35 @@
+
+/* Inline database: shared records across table, board and calendar views */
+.folio-database{flex:1;min-width:0;border:1px solid #e9e5ed;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 8px 28px #30204408}
+.folio-database-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:17px 18px;border-bottom:1px solid #f0edf3;flex-wrap:wrap}
+.folio-database-kicker{display:block;color:#9b8eaf;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.folio-database-title{display:block;width:min(420px,65vw);border:0;outline:0;background:transparent;color:#393342;font:600 19px/1.4 inherit;padding:3px 0}
+.folio-database-head small{color:#aaa3b1;font-size:10px}
+.folio-database-views{display:flex;gap:4px;padding:4px;border:1px solid #eeeaf2;border-radius:9px;background:#faf9fb}
+.folio-database-views button{border:0;border-radius:6px;background:transparent;color:#8c8495;padding:7px 10px;font-size:10px}
+.folio-database-views button.active{background:#fff;color:#66518e;box-shadow:0 1px 5px #251a3014}
+.folio-database-scroll{overflow:auto}
+.folio-database-table{width:100%;min-width:560px;border-collapse:collapse}
+.folio-database-table th{text-align:left;background:#fbfafc;color:#9991a2;font-size:9px;letter-spacing:.7px;text-transform:uppercase;padding:11px 12px;border-bottom:1px solid #f0edf3}
+.folio-database-table td{padding:5px 8px;border-bottom:1px solid #f3f0f5}
+.folio-database-table input,.folio-database-table select{width:100%;min-width:90px;border:1px solid transparent;border-radius:6px;background:transparent;padding:8px;color:#514b5b;font:11px inherit;outline:0}
+.folio-database-table input:focus,.folio-database-table select:focus{border-color:#d9cde8;background:#fff}
+.folio-db-delete{border:0;background:transparent;color:#b9b1c0;font-size:18px}
+.folio-db-delete:hover{color:#bd554b}
+.folio-database-board{display:grid;grid-template-columns:repeat(3,minmax(170px,1fr));gap:12px;padding:15px;overflow:auto}
+.folio-database-lane{min-height:140px;padding:10px;border-radius:10px;background:#f8f7fa}
+.folio-database-lane h4{display:flex;justify-content:space-between;margin:2px 2px 10px;color:#6f6679;font-size:11px}
+.folio-database-lane h4 span{color:#a59cab}
+.folio-database-card{display:grid;gap:10px;margin:7px 0;padding:12px;border:1px solid #eeeaf2;border-radius:9px;background:#fff;box-shadow:0 2px 7px #251a3008}
+.folio-database-card strong{color:#51495d;font-size:12px}
+.folio-database-card select{width:100%;border:1px solid #eeeaf2;border-radius:6px;background:#fbfafc;padding:6px;color:#81778f;font-size:10px}
+.folio-database-calendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding:15px}
+.folio-database-calendar article{display:grid;gap:8px;padding:12px;border:1px solid #eeeaf2;border-radius:9px;background:#fcfbfd}
+.folio-database-calendar label{display:grid;gap:5px;color:#9991a2;font-size:9px}
+.folio-database-calendar input{border:1px solid #eeeaf2;border-radius:6px;padding:6px;color:#71687d}
+.folio-database-calendar strong{color:#51495d;font-size:12px}
+.folio-database-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 15px;border-top:1px solid #f0edf3}
+.folio-database-footer button{border:1px solid #ece8f1;border-radius:7px;background:#fff;color:#786b8d;padding:7px 10px;font-size:10px}
+.folio-database-footer form{display:flex;gap:6px;flex-wrap:wrap}
+.folio-database-footer input{min-width:130px;border:1px solid #e9e4ee;border-radius:7px;padding:7px 9px;font-size:10px}
+@media(max-width:650px){.folio-database-board{grid-template-columns:1fr}.folio-database-head{align-items:flex-start}.folio-database-title{width:100%}}
