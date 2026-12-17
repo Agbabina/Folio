@@ -13,3 +13,5 @@
 .editor-autocomplete button strong{font-size:12px;min-width:90px}
 .editor-autocomplete button span{font-size:10px;color:#96919e;flex:1}
 .editor-autocomplete button kbd{font-size:10px;color:#82739e;background:#f7f5fa;border:1px solid #ece8f1;border-radius:4px;padding:2px 5px}
+
+:root{--folio-font:Inter}body{font-family:var(--folio-font),Arial,sans-serif}.brand,.page-title,.welcome h1,.auth-card h1{font-family:var(--folio-font),Arial,sans-serif}.font-picker{max-width:145px;border:1px solid #eeecf0;border-radius:8px;background:#fff;color:#716d78;padding:7px 8px;font-size:10px;outline:none}

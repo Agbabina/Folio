@@ -1,11 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
-  </PropertyGroup>
-
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><UseWPF>true</UseWPF></PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3595.46" /></ItemGroup>
+  <Target Name="BuildFolioFrontend" BeforeTargets="Build">
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)\..\folio.server" Command="pnpm build" />
+    <ItemGroup><FolioFrontend Include="$(MSBuildProjectDirectory)\..\folio.server\dist\**\*" /></ItemGroup>
+    <Copy SourceFiles="@(FolioFrontend)" DestinationFiles="@(FolioFrontend->'$(OutDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 </Project>

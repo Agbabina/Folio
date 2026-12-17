@@ -53,15 +53,18 @@ async function remove(store: StoreName, id: string) {
 }
 
 const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const LOCAL_ONLY = new URLSearchParams(window.location.search).get('desktop') === '1';
+
 let accessToken = sessionStorage.getItem('folio.access') || '';
 let refreshToken = localStorage.getItem('folio.refresh') || '';
 export type User = { id: string; displayName: string; email: string };
 export function currentUser(): User | null {
+  if (LOCAL_ONLY) return { id: 'local-user', displayName: 'Local workspace', email: 'local@folio.invalid' };
   const raw = localStorage.getItem('folio.user');
   try { return raw ? JSON.parse(raw) as User : null; } catch { return null; }
 }
-export function hasSession() { return Boolean(currentUser()); }
-export async function restoreSession() { if (!refreshToken || !navigator.onLine) return Boolean(currentUser()); try { await refresh(); } catch { return Boolean(currentUser()); } return Boolean(currentUser()); }
+export function hasSession() { return LOCAL_ONLY || Boolean(currentUser()); }
+export async function restoreSession() { if (LOCAL_ONLY) return true; if (!refreshToken || !navigator.onLine) return Boolean(currentUser()); try { await refresh(); } catch { return Boolean(currentUser()); } return Boolean(currentUser()); }
 
 async function refresh() {
   if (!refreshToken) return false;
@@ -114,6 +117,7 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
 }
 
 export async function loadWorkspaces() {
+  if (LOCAL_ONLY) return all<Workspace>('workspaces');
   try {
     const values = await request<Workspace[]>('/api/workspace');
     for (const value of values) await put('workspaces', value);
@@ -125,6 +129,7 @@ export async function loadWorkspaces() {
   }
 }
 export async function loadPages(workspaceId: string) {
+  if (LOCAL_ONLY) return (await all<Page>('pages')).filter(value => value.workspaceId === workspaceId);
   try {
     const values = await request<Omit<Page, 'workspaceId'>[]>(`/api/page?workspaceId=${workspaceId}`);
     const pages = values.map(value => ({ ...value, workspaceId }));
@@ -137,6 +142,7 @@ export async function loadPages(workspaceId: string) {
   }
 }
 export async function loadBlocks(pageId: string) {
+  if (LOCAL_ONLY) return (await all<Block>('blocks')).filter(value => value.pageId === pageId).sort((a, b) => a.position - b.position);
   try {
     const values = await request<Block[]>(`/api/block?pageId=${pageId}`);
     for (const value of values) await put('blocks', value);
@@ -149,9 +155,11 @@ export async function loadBlocks(pageId: string) {
 }
 
 async function enqueue(method: string, path: string, body?: unknown) {
+  if (LOCAL_ONLY) return;
   await put<QueueItem>('queue', { id: crypto.randomUUID(), method, path, body, createdAt: Date.now() });
 }
 export async function syncPending() {
+  if (LOCAL_ONLY) return;
   if (!navigator.onLine || !hasSession()) return;
   const queue = (await all<QueueItem>('queue')).sort((a, b) => a.createdAt - b.createdAt);
   for (const item of queue) {
@@ -164,7 +172,7 @@ export async function pendingCount() { return (await all<QueueItem>('queue')).le
 export async function createWorkspace(name: string) {
   const local = { id: crypto.randomUUID(), name, icon: '📚', pageCount: 0, createdAt: new Date().toISOString() };
   await put('workspaces', local);
-  if (navigator.onLine && hasSession()) {
+  if (!LOCAL_ONLY && navigator.onLine && hasSession()) {
     try {
       const saved = await request<Workspace>('/api/workspace', { method: 'POST', body: JSON.stringify({ id: local.id, name, icon: local.icon }) });
       await remove('workspaces', local.id); await put('workspaces', saved); return saved;
@@ -176,7 +184,7 @@ export async function createWorkspace(name: string) {
 export async function createPage(workspaceId: string, title: string) {
   const local: Page = { id: crypto.randomUUID(), title, icon: '📄', isFavourite: false, lastOpenedAt: new Date().toISOString(), workspaceId };
   await put('pages', local);
-  if (navigator.onLine && hasSession()) {
+  if (!LOCAL_ONLY && navigator.onLine && hasSession()) {
     try {
       const saved = await request<Omit<Page, 'workspaceId'>>(`/api/page?workspaceId=${workspaceId}`, { method: 'POST', body: JSON.stringify({ id: local.id, title, icon: local.icon, coverImageUrl: null }) });
       const page = { ...saved, workspaceId }; await remove('pages', local.id); await put('pages', page); return page;
@@ -189,7 +197,7 @@ export async function createBlock(pageId: string, type: number, content: string,
   const local: Block = { id: crypto.randomUUID(), pageId, type, content, position };
   await put('blocks', local);
   const body = { id: local.id, pageId, type, content, position };
-  if (navigator.onLine && hasSession()) {
+  if (!LOCAL_ONLY && navigator.onLine && hasSession()) {
     try {
       const saved = await request<Block>('/api/block', { method: 'POST', body: JSON.stringify(body) });
       await remove('blocks', local.id); await put('blocks', saved); return saved;
@@ -202,7 +210,7 @@ export async function updateBlock(block: Block, content: string, type = block.ty
   const updated = { ...block, type, content, updatedAt: new Date().toISOString() };
   await put('blocks', updated);
   const body = { type, content };
-  if (navigator.onLine && hasSession()) {
+  if (!LOCAL_ONLY && navigator.onLine && hasSession()) {
     try { await request(`/api/block/${block.id}`, { method: 'PUT', body: JSON.stringify(body) }); return updated; }
     catch { /* queue for later */ }
   }
@@ -214,7 +222,7 @@ export async function updatePage(page: Page, title: string) {
   const updated = { ...page, title };
   await put('pages', updated);
   const body = { title, icon: page.icon ?? null, coverImageUrl: page.coverImageUrl ?? null };
-  if (navigator.onLine && hasSession()) {
+  if (!LOCAL_ONLY && navigator.onLine && hasSession()) {
     try { await request(`/api/page/${page.id}`, { method: 'PUT', body: JSON.stringify(body) }); return updated; }
     catch { /* persist for the next sync */ }
   }

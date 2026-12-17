@@ -11,6 +11,8 @@ const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13];
 const iconFor = (page: Page) => page.icon || '📄';
 
 function App() {
+  const desktopMode = new URLSearchParams(window.location.search).get('desktop') === '1';
+  const [font, setFont] = useState(() => localStorage.getItem('folio.font') || 'Inter');
   const [user, setUser] = useState<User | null>(currentUser());
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
@@ -68,15 +70,24 @@ function App() {
   }, [workspaceId]);
   const refreshPages = useCallback(async (id: string) => {
     if (!id) { setPages([]); return; }
-    const values = await loadPages(id); setPages(values);
+    let values = await loadPages(id);
+    if (desktopMode && values.length === 0) {
+      const blank = await createPage(id, '');
+      const example = await createPage(id, 'Example');
+      await createBlock(example.id, 1, 'Welcome to Folio', 0);
+      await createBlock(example.id, 0, 'This is a separate example page. Your default page stays blank.', 1);
+      values = [blank, example];
+    }
+    setPages(values);
     if (!pageId && values[0]) setPageId(values[0].id);
-  }, [pageId]);
+  }, [pageId, desktopMode]);
   const refreshBlocks = useCallback(async (id: string) => {
     if (!id) { setBlocks([]); return; }
     setBlocks(await loadBlocks(id));
   }, []);
 
   useEffect(() => { void restoreSession().then(() => setUser(currentUser())); }, []);
+  useEffect(() => { document.documentElement.style.setProperty('--folio-font', JSON.stringify(font)); localStorage.setItem('folio.font', font); }, [font]);
   useEffect(() => {
     const onOnline = () => { setOnline(true); void syncPending().then(refreshQueue).catch(() => setMessage('Some changes could not sync yet.')); };
     const onOffline = () => setOnline(false);
@@ -155,7 +166,7 @@ function App() {
     setPages(old => old.map(item => item.id === page.id ? next : item));
   }
 
-  if (!user || !hasSession()) return (
+  if ((!user || !hasSession()) && !desktopMode) return (
     <main className="auth-shell">
       <div className="auth-card">
         <div className="brand-mark">f<span>.</span></div>
@@ -185,7 +196,7 @@ function App() {
           <button className="icon-button" title="Collapse sidebar" onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
         </div>
         {sidebarOpen && <>
-          <div className="profile-row"><div className="avatar">{user.displayName.slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>{user.displayName}</strong><span>Personal workspace</span></div><button className="icon-button" onClick={() => { clearSession(); setUser(null); }}>↗</button></div>
+          <div className="profile-row"><div className="avatar">{(user?.displayName || 'F').slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>{user?.displayName || 'Local workspace'}</strong><span>Personal workspace</span></div><button className="icon-button" onClick={() => { clearSession(); setUser(null); }}>↗</button></div>
           <div className="search-box"><span>⌕</span><input placeholder="Search pages…" value={query} onChange={e => setQuery(e.target.value)} /><kbd>⌘ K</kbd></div>
           <div className="nav-label">WORKSPACE</div>
           <button className="nav-item active"><span>⌂</span> Home</button>
@@ -196,11 +207,11 @@ function App() {
           <button className="new-workspace" onClick={addWorkspace}>＋ Add workspace</button>
           <div className="section-heading page-heading"><span>PAGES</span><button className="icon-button" onClick={addPage}>＋</button></div>
           <div className="page-list">{filteredPages.map(page => <button key={page.id} className={page.id === pageId ? 'page-item selected' : 'page-item'} onClick={() => setPageId(page.id)}><span>{iconFor(page)}</span><span className="truncate">{page.title || 'Untitled'}</span></button>)}</div>
-          <div className="sidebar-bottom"><span className={online ? 'status-dot' : 'status-dot offline'}></span><span>{online ? 'Online' : 'Working offline'}</span><span className="sync-count">{queued ? `${queued} pending` : 'Up to date'}</span></div>
+          <div className="sidebar-bottom"><span className={online ? 'status-dot' : 'status-dot offline'}></span><span>{desktopMode ? 'Stored on this device' : online ? 'Online' : 'Working offline'}</span><span className="sync-count">{desktopMode ? 'No cloud sync' : queued ? `${queued} pending` : 'Up to date'}</span></div>
         </>}
       </aside>
       <main className="main-panel">
-        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><button className="icon-button" title="Command palette (Ctrl+K)" onClick={() => setPaletteOpen(true)}>⌘</button><button className="icon-button" title="Page history" onClick={() => setHistoryOpen(true)}>◷</button><span className={online ? 'sync-pill' : 'sync-pill offline'}><i />{online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{user.displayName.slice(0,1).toUpperCase()}</button></div></header>
+        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><button className="icon-button" title="Command palette (Ctrl+K)" onClick={() => setPaletteOpen(true)}>⌘</button><button className="icon-button" title="Page history" onClick={() => setHistoryOpen(true)}>◷</button><span className={desktopMode ? 'sync-pill offline' : online ? 'sync-pill' : 'sync-pill offline'}><i />{desktopMode ? 'Local only' : online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><select className="font-picker" aria-label="Editor font" value={font} onChange={event => setFont(event.target.value)}><option>Space Grotesk</option><option>Arial</option><option>Inter</option><option>Jakarta Sans</option><option>JetBrains Mono</option></select><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{(user?.displayName || 'F').slice(0,1).toUpperCase()}</button></div></header>
         {selectedPage ? <article className="editor">
           <div className="editor-meta"><span>✧ &nbsp; DOCUMENT</span><span>Saved locally · {online ? 'Sync when connected' : 'Offline'}</span></div>
           <input className="page-title" value={title} onChange={e => void saveTitle(e.target.value)} placeholder="Untitled" />
