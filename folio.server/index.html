@@ -8,14 +8,15 @@
     <script>
       window.MathJax = {
         tex: {
-          inlineMath: [['\\\\(', '\\\\)']],
-          displayMath: [['\\\\[', '\\\\]']]
+          inlineMath: [['\\(', '\\)']],
+          displayMath: [['\\[', '\\]']]
         },
         startup: { typeset: false },
         options: { enableMenu: false }
       };
     </script>
     <script defer src="/mathjax/tex-mml-chtml.js"></script>
+    <script>window.addEventListener('load', () => window.dispatchEvent(new Event('mathjax-ready')));</script>
   </head>
   <body>
     <div id="root"></div>
