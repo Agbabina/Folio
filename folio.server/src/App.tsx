@@ -6,9 +6,30 @@ import {
 } from './lib/folio';
 import './App.css';
 
-const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code'];
-const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13];
+const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table'];
+const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22];
 const iconFor = (page: Page) => page.icon || '📄';
+
+function TableBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
+  let parsed: string[][];
+  try { parsed = JSON.parse(block.content); } catch { parsed = []; }
+  const initial = Array.isArray(parsed) && parsed.length ? parsed : [['Column 1', 'Column 2'], ['', '']];
+  const [cells, setCells] = useState<string[][]>(initial);
+  useEffect(() => {
+    try { const next = JSON.parse(block.content); if (Array.isArray(next)) setCells(next); } catch { /* keep current table */ }
+  }, [block.id]);
+  function update(next: string[][]) { setCells(next); onSave(block, JSON.stringify(next)); }
+  return <div className="folio-table-wrap"><table className="folio-table"><tbody>{cells.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => <td key={ci}><input aria-label={`Table row ${ri + 1} column ${ci + 1}`} value={cell} onChange={e => { const next = cells.map(r => [...r]); next[ri][ci] = e.target.value; update(next); }} /></td>)}</tr>)}</tbody></table><div className="table-actions"><button onClick={() => update([...cells, Array(cells[0]?.length || 2).fill('')])}>＋ Row</button><button onClick={() => update(cells.map(row => [...row, '']))}>＋ Column</button><button onClick={() => update([['Column 1','Column 2'],['','']])}>Reset table</button></div></div>;
+}
+
+function ToggleBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const parts = block.content.split('\\n');
+  const heading = parts[0] || 'Toggle section';
+  const body = parts.slice(1).join('\\n');
+  return <div className="folio-toggle"><button className="toggle-heading" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>{open ? '⌄' : '›'}</span>{heading}</button>{open && <textarea className="toggle-content" value={body} placeholder="Write the hidden details…" rows={Math.max(2, body.split('\\n').length)} onChange={e => onSave(block, heading + '\\n' + e.target.value)} />}</div>;
+}
+
 
 function App() {
   const desktopMode = new URLSearchParams(window.location.search).get('desktop') === '1';
@@ -50,7 +71,7 @@ function App() {
     { label: 'Image', detail: 'Image block', command: '/image', type: 16 },
     { label: 'Callout', detail: 'Information callout', command: '/callout', type: 17 },
     { label: 'Warning', detail: 'Warning callout', command: '/warning', type: 19 },
-    { label: 'Example', detail: 'Example or exercise', command: '/example', type: 20 },
+    { label: 'Example', detail: 'Example or exercise', command: '/example', type: 20 },\n    { label: 'Toggle section', detail: 'Collapsible notes', command: '/toggle', type: 21 },\n    { label: 'Table', detail: 'Editable rows and columns', command: '/table', type: 22 },
   ];
   const editorSuggestions = editorMenu?.kind === 'slash'
     ? slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(editorMenu.query.toLowerCase()))
@@ -142,7 +163,7 @@ function App() {
   }
   async function addBlock(type: number) {
     if (!pageId) return;
-    const value = await createBlock(pageId, type, '', blocks.length);
+    const defaultContent = type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '';\n    const value = await createBlock(pageId, type, defaultContent, blocks.length);
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
   async function persistBlock(block: Block) { await updateBlock(block, block.content); await refreshQueue(); }
@@ -153,10 +174,10 @@ function App() {
   }
   async function runSlashCommand(block: Block, raw: string) {
     const command = raw.trim().split(/\s+/)[0].toLowerCase();
-    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20 };
+    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22 };
     const type = commands[command];
     if (type === undefined) return false;
-    const content = raw.trim().slice(command.length).trim();
+    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '');
     const updated = await updateBlock(block, content, type);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item));
     await refreshQueue(); return true;
@@ -271,6 +292,7 @@ function App() {
           <div className="block-stack">
             {blocks.map(block => <div className="block-row" key={block.id}>
               {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>
+              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : <div className="block-editor-control">
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
@@ -319,6 +341,8 @@ function App() {
                   }
                 }}
               />
+              {block.type === 13 && <button className="copy-code" title="Copy code" onClick={() => void navigator.clipboard.writeText(block.content).then(() => setMessage('Code copied'))}>Copy</button>}
+              </div>}
               {editorMenu?.blockId === block.id && editorSuggestions.length > 0 && <div className="editor-autocomplete" role="listbox">
                 <div className="autocomplete-heading">{editorMenu.kind === 'slash' ? 'BLOCKS' : 'PAGES'} <span>↑ ↓ navigate · Tab insert</span></div>
                 {editorSuggestions.slice(0, 9).map((item, index) => <button type="button" role="option" aria-selected={index === editorMenu.index} className={index === editorMenu.index ? 'selected' : ''} key={item.command} onMouseDown={event => event.preventDefault()} onClick={() => {
@@ -332,7 +356,7 @@ function App() {
               </div>}
             </div>)}
           </div>
-          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
         </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
         {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
         {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
