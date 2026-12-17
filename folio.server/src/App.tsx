@@ -8,6 +8,7 @@ import { CodeBlock } from './components/CodeBlock';
 import { MathBlock } from './components/MathBlock';
 import { RichTextBlock } from './components/editor/RichTextBlock';
 import './App.css';
+import './styles/editor.css';
 
 const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table'];
 const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22];
@@ -185,7 +186,7 @@ function App() {
   }
   async function runSlashCommand(block: Block, raw: string) {
     const command = raw.trim().split(/\s+/)[0].toLowerCase();
-    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 23, '/equation': 23 };
+    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22 };
     const type = commands[command];
     if (type === undefined) return false;
     const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 ? '\\frac{a}{b}' : '');
