@@ -24,10 +24,10 @@ function TableBlock({ block, onSave }: { block: Block; onSave: (block: Block, co
 
 function ToggleBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
   const [open, setOpen] = useState(false);
-  const parts = block.content.split('\\n');
+  const parts = block.content.split('\n');
   const heading = parts[0] || 'Toggle section';
-  const body = parts.slice(1).join('\\n');
-  return <div className="folio-toggle"><button className="toggle-heading" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>{open ? '⌄' : '›'}</span>{heading}</button>{open && <textarea className="toggle-content" value={body} placeholder="Write the hidden details…" rows={Math.max(2, body.split('\\n').length)} onChange={e => onSave(block, heading + '\\n' + e.target.value)} />}</div>;
+  const body = parts.slice(1).join('\n');
+  return <div className="folio-toggle"><button className="toggle-heading" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>{open ? '⌄' : '›'}</span>{heading}</button>{open && <textarea className="toggle-content" value={body} placeholder="Write the hidden details…" rows={Math.max(2, body.split('\n').length)} onChange={e => onSave(block, heading + '\n' + e.target.value)} />}</div>;
 }
 
 
