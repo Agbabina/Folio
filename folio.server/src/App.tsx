@@ -5,12 +5,13 @@ import {
   type Workspace, type Page, type Block, type User
 } from './lib/folio';
 import { CodeBlock } from './components/CodeBlock';
+import { MathBlock } from './components/MathBlock';
 import { RichTextBlock } from './components/editor/RichTextBlock';
 import './App.css';
 import './styles/editor.css';
 
-const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table'];
-const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22];
+const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table', 'Math equation'];
+const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22, 24];
 const iconFor = (page: Page) => page.icon || '📄';
 
 function TableBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
@@ -80,6 +81,7 @@ function App() {
     { label: 'Example', detail: 'Example or exercise', command: '/example', type: 20 },
     { label: 'Toggle section', detail: 'Collapsible notes', command: '/toggle', type: 21 },
     { label: 'Table', detail: 'Editable rows and columns', command: '/table', type: 22 },
+    { label: 'Math equation', detail: 'Displayed LaTeX equation', command: '/math', type: 24 },
   ];
   const editorSuggestions = editorMenu?.kind === 'slash'
     ? slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(editorMenu.query.toLowerCase()))
@@ -171,9 +173,37 @@ function App() {
     if (!workspaceId) return;
     const value = await createPage(workspaceId, 'Untitled'); setPages(old => [value, ...old]); setPageId(value.id); await refreshQueue();
   }
+  async function openMathSection() {
+    let allWorkspaces = await loadWorkspaces();
+    let mathWorkspace = allWorkspaces.find(item => item.name === 'Math notebooks');
+    if (!mathWorkspace) {
+      mathWorkspace = await createWorkspace('Math notebooks');
+      allWorkspaces = [...allWorkspaces, mathWorkspace];
+    }
+    setWorkspaces(allWorkspaces);
+    let notebooks = await loadPages(mathWorkspace.id);
+    const topics = [
+      ['Algebra', 'Equations, inequalities, polynomials, sequences and olympiad techniques.'],
+      ['Number Theory', 'Divisibility, primes, congruences, Diophantine equations and proofs.'],
+      ['Geometry', 'Euclidean geometry, angles, circles, transformations and constructions.'],
+      ['Combinatorics', 'Counting, invariants, extremal arguments, graph theory and probability.']
+    ];
+    for (const [topic, introduction] of topics) {
+      if (!notebooks.some(page => page.title === topic)) {
+        const page = await createPage(mathWorkspace.id, topic);
+        await createBlock(page.id, 1, topic, 0);
+        await createBlock(page.id, 0, introduction + '\\n\\nUse /math to insert a displayed equation. Type $...$ in a paragraph for inline mathematics.', 1);
+        notebooks = [...notebooks, page];
+      }
+    }
+    setPages(notebooks);
+    setWorkspaceId(mathWorkspace.id);
+    setPageId(notebooks[0]?.id || '');
+    await refreshQueue();
+  }
   async function addBlock(type: number) {
     if (!pageId) return;
-    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 ? '\\frac{a}{b}' : '';
+    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 || type === 24 ? '\\frac{a}{b}' : '';
     const value = await createBlock(pageId, type, defaultContent, blocks.length);
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
@@ -185,7 +215,7 @@ function App() {
   }
   async function runSlashCommand(block: Block, raw: string) {
     const command = raw.trim().split(/\s+/)[0].toLowerCase();
-    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22 };
+    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 24, '/equation': 24 };
     const type = commands[command];
     if (type === undefined) return false;
     const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 ? '\\frac{a}{b}' : '');
@@ -286,6 +316,7 @@ function App() {
           <button className="nav-item active"><span>⌂</span> Home</button>
           <button className="nav-item"><span>◷</span> Recently opened</button>
           <button className="nav-item"><span>☆</span> Favourites</button>
+          <button className="nav-item" onClick={() => void openMathSection()}><span>∑</span> Math notebooks</button>
           <div className="section-heading"><span>YOUR WORKSPACES</span><button className="icon-button" onClick={addWorkspace}>＋</button></div>
           {workspaces.map(workspace => <button key={workspace.id} className={workspace.id === workspaceId ? 'workspace-item selected' : 'workspace-item'} onClick={() => { setWorkspaceId(workspace.id); setPageId(''); }}><span>{workspace.icon || '▦'}</span><span className="truncate">{workspace.name}</span><span className="count">{workspace.pageCount}</span></button>)}
           <button className="new-workspace" onClick={addWorkspace}>＋ Add workspace</button>
@@ -304,7 +335,7 @@ function App() {
           <div className="block-stack">
             {blocks.map(block => <div className="block-row" key={block.id}>
               {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>
-              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : String.fromCharCode(36, 36) + block.content + String.fromCharCode(36, 36)} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type ' + String.fromCharCode(36, 36) + '…' + String.fromCharCode(36, 36) + ' for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
+              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 24 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void editBlock(block, '', 0)} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : String.fromCharCode(36, 36) + block.content + String.fromCharCode(36, 36)} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type ' + String.fromCharCode(36, 36) + '…' + String.fromCharCode(36, 36) + ' for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table|math|equation)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
@@ -368,7 +399,7 @@ function App() {
               </div>}
             </div>)}
           </div>
-          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦','∑'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /math for a block equation · $...$ for inline math · / for other blocks</span></div>
         </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
         {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
         {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
