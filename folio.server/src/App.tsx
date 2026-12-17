@@ -79,6 +79,8 @@ function App() {
   const [title, setTitle] = useState('');
   const [query, setQuery] = useState('');
   const [navView, setNavView] = useState<'all' | 'recent' | 'favourites'>('all');
+  const [favouriteVersion, setFavouriteVersion] = useState(0);
+  const [collapsedHeadings, setCollapsedHeadings] = useState<Set<string>>(() => new Set());
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [auth, setAuth] = useState({ displayName: '', email: '', password: '' });
   const [busy, setBusy] = useState(false);
@@ -337,7 +339,6 @@ function App() {
     setMessage(next.includes(selectedPage.id) ? 'Added to favourites' : 'Removed from favourites');
     setFavouriteVersion(v => v + 1);
   }
-  const [favouriteVersion, setFavouriteVersion] = useState(0);
   async function saveTitle(value: string) {
     setTitle(value);
     const page = selectedPage; if (!page) return;
