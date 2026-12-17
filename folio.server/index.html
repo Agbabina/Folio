@@ -2,9 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>folio.server</title>
+    <meta name="theme-color" content="#f7f5f1" />
+    <meta name="description" content="Folio — a calm, capable workspace for your ideas, notes, mathematics and code." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Folio — Think clearly. Build carefully.</title>
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['\\(', '\\)'], ['$', '$']],
+          displayMath: [['\\[', '\\]'], ['$$', '$$']],
+          packages: { '[+]': ['ams', 'boldsymbol'] }
+        },
+        options: {
+          skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+        },
+        startup: { typeset: false }
+      };
+    </script>
+    <script defer src="/mathjax/tex-mml-chtml.js" onload="window.dispatchEvent(new Event('mathjax-ready'))"></script>
   </head>
   <body>
     <div id="root"></div>

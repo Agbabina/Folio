@@ -1,0 +1,135 @@
+import { useMemo, useState } from 'react';
+import CodeMirror from '@uiw/react-codemirror';
+import { javascript } from '@codemirror/lang-javascript';
+import { python } from '@codemirror/lang-python';
+import { cpp } from '@codemirror/lang-cpp';
+import { json } from '@codemirror/lang-json';
+import { sql } from '@codemirror/lang-sql';
+import { EditorView } from '@codemirror/view';
+import { ChevronDown, Copy, MoreHorizontal } from 'lucide-react';
+
+type Theme = 'light' | 'dark';
+type CodeLanguage = 'typescript' | 'javascript' | 'python' | 'cpp' | 'json' | 'sql';
+
+type CodeBlockProps = {
+  value: string;
+  theme: Theme;
+  onChange: (value: string) => void;
+};
+
+const languageLabels: Record<CodeLanguage, string> = {
+  typescript: 'TypeScript',
+  javascript: 'JavaScript',
+  python: 'Python',
+  cpp: 'C++',
+  json: 'JSON',
+  sql: 'SQL'
+};
+
+export function CodeBlock({ value, theme, onChange }: CodeBlockProps) {
+  const [language, setLanguage] = useState<CodeLanguage>('typescript');
+  const [copied, setCopied] = useState(false);
+
+  const languageExtension = useMemo(() => {
+    switch (language) {
+      case 'javascript': return javascript();
+      case 'python': return python();
+      case 'cpp': return cpp();
+      case 'json': return json();
+      case 'sql': return sql();
+      case 'typescript':
+      default: return javascript({ typescript: true, jsx: true });
+    }
+  }, [language]);
+
+  const editorTheme = useMemo(() => EditorView.theme({
+    '&': {
+      backgroundColor: theme === 'dark' ? '#171a20' : '#fffdfa',
+      color: theme === 'dark' ? '#e8eaf0' : '#32343a',
+      fontSize: '13px'
+    },
+    '.cm-content': {
+      fontFamily: '"Cascadia Code", "SFMono-Regular", Consolas, monospace',
+      caretColor: theme === 'dark' ? '#ff9b69' : '#e96b36',
+      padding: '14px 0'
+    },
+    '.cm-gutters': {
+      backgroundColor: theme === 'dark' ? '#171a20' : '#fffdfa',
+      color: theme === 'dark' ? '#626b78' : '#a2a0a0',
+      border: 'none',
+      borderRight: '1px solid ' + (theme === 'dark' ? '#292e37' : '#efede8')
+    },
+    '.cm-activeLine': {
+      backgroundColor: theme === 'dark' ? '#202630' : '#faf7f1'
+    },
+    '.cm-activeLineGutter': {
+      backgroundColor: theme === 'dark' ? '#202630' : '#faf7f1'
+    },
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
+      backgroundColor: theme === 'dark' ? '#3a4658' : '#f9dfd1'
+    },
+    '.cm-cursor': {
+      borderLeftColor: theme === 'dark' ? '#ff9b69' : '#e96b36'
+    }
+  }, { dark: theme === 'dark' }), [theme]);
+
+  const extensions = useMemo(() => [languageExtension, editorTheme, EditorView.lineWrapping], [languageExtension, editorTheme]);
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className={'code-block-card ' + (theme === 'dark' ? 'code-block-dark' : '')}>
+      <div className="code-window-bar">
+        <div className="code-window-controls" aria-label="Editor window controls">
+          <span className="control-red" /><span className="control-green" /><span className="control-blue" />
+        </div>
+        <div className="code-file-name"><span className="code-file-dot" /> untitled.{language === 'typescript' ? 'ts' : language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'cpp' ? 'cpp' : language}</div>
+        <button className="code-icon-button" onClick={copyCode} title="Copy code" aria-label="Copy code">{copied ? 'Copied' : <Copy size={14} />}</button>
+        <button className="code-icon-button" title="More code actions" aria-label="More code actions"><MoreHorizontal size={16} /></button>
+      </div>
+      <div className="code-editor-toolbar">
+        <label className="code-language-select">
+          <span>LANGUAGE</span>
+          <select value={language} onChange={(event) => setLanguage(event.target.value as CodeLanguage)}>
+            {Object.entries(languageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+          <ChevronDown size={12} />
+        </label>
+        <span className="code-editor-hint">Tab to indent <span>·</span> Auto-close brackets</span>
+      </div>
+      <div className="code-editor-surface">
+        <CodeMirror
+          value={value}
+          height="260px"
+          theme={theme}
+          extensions={extensions}
+          indentWithTab
+          basicSetup={{
+            lineNumbers: true,
+            highlightActiveLineGutter: true,
+            foldGutter: true,
+            indentOnInput: true,
+            closeBrackets: true,
+            bracketMatching: true,
+            autocompletion: true,
+            highlightActiveLine: true,
+            highlightSelectionMatches: true
+          }}
+          onChange={onChange}
+        />
+      </div>
+      <div className="code-editor-footer">
+        <span>{languageLabels[language]}</span>
+        <span>UTF-8 <i /> LF <i /> 2 spaces</span>
+      </div>
+    </div>
+  );
+}
