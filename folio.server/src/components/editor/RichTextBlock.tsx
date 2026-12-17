@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react';
 import { Node, mergeAttributes, nodeInputRule } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -80,7 +80,29 @@ function toEditorContent(value: string) {
   return '<p>' + withMath.replace(/\n/g, '<br>') + '</p>';
 }
 
+const slashItems = [
+  { command: '/text', label: 'Text', detail: 'Plain paragraph' },
+  { command: '/h1', label: 'Heading 1', detail: 'Large section heading' },
+  { command: '/h2', label: 'Heading 2', detail: 'Medium section heading' },
+  { command: '/h3', label: 'Heading 3', detail: 'Small section heading' },
+  { command: '/todo', label: 'To-do', detail: 'Task with checkbox' },
+  { command: '/bullet', label: 'Bulleted list', detail: 'Unordered list item' },
+  { command: '/numbered', label: 'Numbered list', detail: 'Numbered list item' },
+  { command: '/quote', label: 'Quote', detail: 'Quoted text' },
+  { command: '/code', label: 'Code', detail: 'Code editor' },
+  { command: '/toggle', label: 'Toggle section', detail: 'Collapsible notes' },
+  { command: '/table', label: 'Table', detail: 'Editable table' }
+];
+
 export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand, className = '' }: Props) {
+  const [slashQuery, setSlashQuery] = useState<string | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const slashStateRef = useRef<{ query: string } | null>(null);
+  const slashIndexRef = useRef(0);
+  const onSlashCommandRef = useRef(onSlashCommand);
+  const plainTextRef = useRef('');
+  onSlashCommandRef.current = onSlashCommand;
+  const filteredSlashItems = slashQuery === null ? [] : slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(slashQuery.toLowerCase()));
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, codeBlock: false }),
     Underline,
@@ -106,11 +128,49 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
         class: headingLevel ? `folio-rich-text folio-heading-level-${headingLevel}` : 'folio-rich-text',
         'data-placeholder': placeholder,
         'aria-label': placeholder
+      },
+      handleKeyDown: (_view, event) => {
+        if (slashStateRef.current) {
+          const matches = slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(slashStateRef.current!.query.toLowerCase()));
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const next = (slashIndexRef.current + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % Math.max(1, matches.length);
+            slashIndexRef.current = next;
+            setSlashIndex(next);
+            return true;
+          }
+          if ((event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) && matches.length) {
+            event.preventDefault();
+            const selected = matches[slashIndexRef.current];
+            if (selected) onSlashCommandRef.current?.(selected.command);
+            slashStateRef.current = null;
+            setSlashQuery(null);
+            return true;
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            slashStateRef.current = null;
+            setSlashQuery(null);
+            return true;
+          }
+        }
+        return false;
       }
     },
     onUpdate: ({ editor: current }) => {
       const plainText = current.getText().trim();
-      if (plainText.startsWith('/') && onSlashCommand?.(plainText)) return;
+      plainTextRef.current = plainText;
+      const match = plainText.match(/(?:^|\\s)\\/([^\\s]*)$/);
+      if (match) {
+        const nextQuery = match[1];
+        slashStateRef.current = { query: nextQuery };
+        slashIndexRef.current = 0;
+        setSlashQuery(nextQuery);
+        setSlashIndex(0);
+      } else {
+        slashStateRef.current = null;
+        setSlashQuery(null);
+      }
       onChange(current.getHTML());
     }
   });
@@ -127,6 +187,7 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
   }
 
   return <div className={`folio-rich-text-shell ${className}`}>
+    {filteredSlashItems.length > 0 && <div className="folio-rich-slash-menu" role="listbox" aria-label="Block commands">{filteredSlashItems.map((item, index) => <button type="button" key={item.command} className={index === slashIndex ? 'selected' : ''} onMouseDown={event => { event.preventDefault(); onSlashCommand?.(item.command); slashStateRef.current = null; setSlashQuery(null); }}><strong>{item.label}</strong><span>{item.detail}</span><kbd>Tab</kbd></button>)}</div>}
     <div className="folio-inline-toolbar" contentEditable={false}>
       {!inlineCodeOnly && <>
         <button type="button" title="Bold" aria-label="Bold" onClick={() => activeEditor.chain().focus().toggleBold().run()} className={activeEditor.isActive('bold') ? 'active' : ''}><Bold size={14} /></button>
