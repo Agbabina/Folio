@@ -76,3 +76,9 @@
 
 /* The selected typeface is an application-wide preference. Keep code itself monospaced. */
 .brand,.page-title,.welcome h1,.auth-card h1,.block-input.type-1,.block-input.type-2,.folio-rich-text h1,.folio-rich-text h2,.folio-rich-text h3,.folio-rich-text h4,.folio-rich-text h5,.folio-rich-text h6{font-family:var(--folio-font),Arial,sans-serif!important}
+
+.folio-rich-text-shell{position:relative;flex:1;min-width:0}
+.folio-rich-slash-menu{position:absolute;z-index:25;left:0;top:calc(100% + 5px);width:min(300px,calc(100vw - 70px));max-height:250px;overflow:auto;padding:5px;border:1px solid #e8e4ed;border-radius:10px;background:#fff;box-shadow:0 14px 38px #211a3020}
+.folio-rich-slash-menu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px;border:0;border-radius:7px;background:transparent;text-align:left;color:#514c5a}
+.folio-rich-slash-menu button.selected,.folio-rich-slash-menu button:hover{background:#f3f0f8}
+.folio-rich-slash-menu strong{min-width:90px;font-size:11px}.folio-rich-slash-menu span{flex:1;color:#96909e;font-size:9px}.folio-rich-slash-menu kbd{padding:2px 5px;border:1px solid #ece8f1;border-radius:4px;color:#8c829b;font-size:8px}
