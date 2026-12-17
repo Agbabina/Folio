@@ -35,6 +35,32 @@ function ToggleBlock({ block, onSave }: { block: Block; onSave: (block: Block, c
 }
 
 
+function ActiveRecallBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [question, answer = ''] = block.content.split('\n');
+  return <section className="folio-recall-card"><div className="folio-special-label">ACTIVE RECALL</div>
+    <textarea aria-label="Recall question" value={question} placeholder="Question or prompt…" rows={2} onChange={e => onSave(block, e.target.value + '\n' + answer)} />
+    <button className="recall-reveal" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? 'Hide answer' : 'Reveal answer'}</button>
+    {open && <textarea aria-label="Recall answer" value={answer} placeholder="Write the answer…" rows={3} onChange={e => onSave(block, question + '\n' + e.target.value)} />}
+  </section>;
+}
+
+function FlashcardBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
+  let data: { front: string; back: string };
+  try { data = JSON.parse(block.content); } catch { data = { front: '', back: '' }; }
+  const [revealed, setRevealed] = useState(false);
+  return <section className="folio-flashcard-editor"><div className="folio-flashcard-fields">
+    <label>FRONT <textarea value={data.front} placeholder="Question or term…" rows={2} onChange={e => onSave(block, JSON.stringify({ ...data, front: e.target.value }))} /></label>
+    <label>BACK <textarea value={data.back} placeholder="Answer or explanation…" rows={2} onChange={e => onSave(block, JSON.stringify({ ...data, back: e.target.value }))} /></label>
+  </div><button className="folio-flashcard-preview" onClick={() => setRevealed(v => !v)}><small>{revealed ? 'ANSWER' : 'QUESTION'} · CLICK TO FLIP</small><strong>{revealed ? (data.back || 'Your answer appears here') : (data.front || 'Your question appears here')}</strong></button></section>;
+}
+
+function CalloutBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
+  const labels: Record<number, string> = { 17: 'DEFINITION', 18: 'GOTCHA', 19: 'WARNING', 20: 'KEY TAKEAWAY' };
+  return <section className={'folio-callout callout-' + block.type}><div className="folio-callout-label">{labels[block.type] || 'CALLOUT'}</div>
+    <textarea className="block-input" value={block.content} rows={Math.max(2, Math.min(7, block.content.split('\n').length))} placeholder="Write something worth remembering…" onChange={e => onSave(block, e.target.value)} />
+  </section>;
+}
 function App() {
   const desktopMode = new URLSearchParams(window.location.search).get('desktop') === '1';
   const [notes, setNotes] = useState<Record<string,string>>(() => JSON.parse(localStorage.getItem('folio.block-notes') || '{}'));
@@ -47,6 +73,7 @@ function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
+  const [backlinks, setBacklinks] = useState<{ page: Page; excerpts: string[] }[]>([]);
   const [workspaceId, setWorkspaceId] = useState('');
   const [pageId, setPageId] = useState('');
   const [title, setTitle] = useState('');
@@ -82,6 +109,8 @@ function App() {
     { label: 'Toggle section', detail: 'Collapsible notes', command: '/toggle', type: 21 },
     { label: 'Table', detail: 'Editable rows and columns', command: '/table', type: 22 },
     { label: 'Math equation', detail: 'Displayed LaTeX equation', command: '/math', type: 24 },
+    { label: 'Active recall', detail: 'Question with a hidden answer', command: '/recall', type: 25 },
+    { label: 'Flashcard', detail: 'Flip between front and back', command: '/flashcard', type: 26 },
   ];
   const editorSuggestions = editorMenu?.kind === 'slash'
     ? slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(editorMenu.query.toLowerCase()))
@@ -132,6 +161,27 @@ function App() {
   useEffect(() => { if (user) void refreshWorkspaces().catch(error => setMessage(error.message)); }, [user, refreshWorkspaces]);
   useEffect(() => { void refreshPages(workspaceId).catch(error => setMessage(error.message)); }, [workspaceId, refreshPages]);
   useEffect(() => { void refreshBlocks(pageId).catch(error => setMessage(error.message)); }, [pageId, refreshBlocks]);
+  useEffect(() => {
+    let cancelled = false;
+    async function findBacklinks() {
+      const target = (selectedPage?.title || '').trim().toLocaleLowerCase();
+      if (!target) { setBacklinks([]); return; }
+      const matches: { page: Page; excerpts: string[] }[] = [];
+      for (const page of pages) {
+        if (page.id === selectedPage?.id) continue;
+        const pageBlocks = await loadBlocks(page.id);
+        const excerpts = pageBlocks.flatMap(item => {
+          const plain = item.content.replace(/<[^>]*>/g, ' ');
+          return plain.toLocaleLowerCase().includes('[[' + target + ']]') ? [plain.replace(/\s+/g, ' ').slice(0, 180)] : [];
+        });
+        if (excerpts.length) matches.push({ page, excerpts });
+      }
+      if (!cancelled) setBacklinks(matches);
+    }
+    void findBacklinks().catch(() => { if (!cancelled) setBacklinks([]); });
+    return () => { cancelled = true; };
+  }, [pages, selectedPage?.id, selectedPage?.title, blocks]);
+
   useEffect(() => { void refreshQueue(); }, [refreshQueue]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -203,7 +253,7 @@ function App() {
   }
   async function addBlock(type: number) {
     if (!pageId) return;
-    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 || type === 24 ? '\\frac{a}{b}' : '';
+    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 25 ? 'Question\nAnswer' : type === 26 ? JSON.stringify({ front: '', back: '' }) : type === 23 || type === 24 ? '\\frac{a}{b}' : '';
     const value = await createBlock(pageId, type, defaultContent, blocks.length);
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
@@ -215,7 +265,7 @@ function App() {
   }
   async function runSlashCommand(block: Block, raw: string) {
     const command = raw.trim().split(/\s+/)[0].toLowerCase();
-    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 24, '/equation': 24 };
+    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 24, '/equation': 24, '/recall': 25, '/flashcard': 26 };
     const type = commands[command];
     if (type === undefined) return false;
     const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 || type === 24 ? '\\frac{a}{b}' : '');
@@ -336,7 +386,7 @@ function App() {
           <div className="block-stack">
             {blocks.map(block => <div className="block-row" key={block.id}>
               {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>
-              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 24 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void editBlock(block, '', 0)} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : String.fromCharCode(36, 36) + block.content + String.fromCharCode(36, 36)} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type ' + String.fromCharCode(36, 36) + '…' + String.fromCharCode(36, 36) + ' for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table|math|equation)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
+              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 25 ? <ActiveRecallBlock block={block} onSave={editBlock} /> : block.type === 26 ? <FlashcardBlock block={block} onSave={editBlock} /> : [17,18,19,20].includes(block.type) ? <CalloutBlock block={block} onSave={editBlock} /> : block.type === 24 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void editBlock(block, '', 0)} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : String.fromCharCode(36, 36) + block.content + String.fromCharCode(36, 36)} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type ' + String.fromCharCode(36, 36) + '…' + String.fromCharCode(36, 36) + ' for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table|math|equation)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
@@ -400,7 +450,8 @@ function App() {
               </div>}
             </div>)}
           </div>
-          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦','∑'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /math for a block equation · $...$ for inline math · / for other blocks</span></div>
+          {backlinks.length > 0 && <section className="folio-backlinks"><div className="folio-backlinks-heading">↗ LINKED MENTIONS <span>{backlinks.reduce((n, item) => n + item.excerpts.length, 0)}</span></div>{backlinks.map(item => <button key={item.page.id} onClick={() => setPageId(item.page.id)}><strong>{item.page.title || 'Untitled'}</strong><small>{item.excerpts[0]}</small></button>)}</section>}
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦','∑'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /recall for active recall · /flashcard to make a card · [[Page title]] to reference a page</span></div>
         </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
         {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
         {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
