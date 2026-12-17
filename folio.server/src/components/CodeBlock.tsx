@@ -110,7 +110,7 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
       <div className="code-editor-surface">
         <CodeMirror
           value={value}
-          height="260px"
+          height={String(Math.max(96, Math.min(320, value.split('\n').length * 24 + 28))) + 'px'}
           theme={theme}
           extensions={extensions}
           indentWithTab
