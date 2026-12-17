@@ -79,7 +79,7 @@ function FlashcardBlock({ block, onSave }: { block: Block; onSave: (block: Block
 }
 
 function CalloutBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
-  const labels: Record<number, string> = { 17: 'DEFINITION', 18: 'GOTCHA', 19: 'WARNING', 20: 'KEY TAKEAWAY' };
+  const labels: Record<number, string> = { 17: 'INFORMATION', 18: 'DANGER ZONE', 19: 'WARNING', 20: 'KEY TAKEAWAY' };
   return <section className={'folio-callout callout-' + block.type}><div className="folio-callout-label">{labels[block.type] || 'CALLOUT'}</div>
     <textarea className="block-input" value={block.content} rows={Math.max(2, Math.min(7, block.content.split('\n').length))} placeholder="Write something worth remembering…" onChange={e => onSave(block, e.target.value)} />
   </section>;
