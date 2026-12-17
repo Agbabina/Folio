@@ -82,3 +82,16 @@
 .folio-rich-slash-menu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px;border:0;border-radius:7px;background:transparent;text-align:left;color:#514c5a}
 .folio-rich-slash-menu button.selected,.folio-rich-slash-menu button:hover{background:#f3f0f8}
 .folio-rich-slash-menu strong{min-width:90px;font-size:11px}.folio-rich-slash-menu span{flex:1;color:#96909e;font-size:9px}.folio-rich-slash-menu kbd{padding:2px 5px;border:1px solid #ece8f1;border-radius:4px;color:#8c829b;font-size:8px}
+
+/* Offline MathJax display-equation block */
+.math-block-card{flex:1;min-width:0;border:1px solid #e9e5ed;border-radius:11px;background:#fff;overflow:hidden}
+.math-block-heading{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #f0edf3;color:#8c829b;font-size:9px;font-weight:800;letter-spacing:.8px}
+.math-block-icon{display:grid;place-items:center;color:#8b79b1}
+.math-block-actions{display:flex;gap:5px;margin-left:auto}
+.math-block-actions button{display:grid;place-items:center;width:27px;height:25px;border:1px solid #ece8f1;border-radius:6px;background:#fff;color:#82798e}
+.math-template-row{padding:10px 12px}
+.math-source-input{display:block;width:calc(100% - 24px);margin:0 12px 12px;padding:11px;border:1px solid #eee9f2;border-radius:8px;background:#fcfbfd;color:#383440;font:13px/1.7 "Cascadia Code",Consolas,monospace;resize:vertical}
+.math-preview-panel{margin:0 12px 12px;border:1px solid #f0edf3;border-radius:8px;background:#fdfcfe;overflow-x:auto}
+.math-preview-label{padding:8px 10px;border-bottom:1px solid #f0edf3;color:#a19aa9;font-size:9px;font-weight:800;letter-spacing:.8px}
+.math-preview-content{display:grid;place-items:center;min-height:72px;padding:15px;color:#302b38;font-size:17px}
+.math-block-footer{display:flex;justify-content:space-between;padding:8px 12px;border-top:1px solid #f0edf3;color:#a19aa9;font-size:9px}
