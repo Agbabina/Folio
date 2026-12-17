@@ -19,6 +19,26 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+// Browser-based clients (web and Tauri) use bearer tokens, not cookies.
+// Keep the allow-list explicit and configure it per environment.
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>()
+    ?? [];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FolioClients", policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        }
+    });
+});
+
 // Database configuration
 var connectionString = builder.Configuration
     .GetConnectionString("FolioDatabase");
@@ -102,6 +122,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("FolioClients");
 
 app.UseRateLimiter();
 app.UseAuthentication();

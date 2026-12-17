@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { AuthProvider, useAuth } from './auth/AuthProvider';
+import { AuthPage } from './components/AuthPage';
 import {
   Bell,
   ChevronRight,
@@ -25,7 +27,8 @@ const starterPages: WorkspacePage[] = [
   { id: 'reading-list', title: 'Reading List', icon: '⌑' }
 ];
 
-function App() {
+function FolioApp() {
+  const { logout } = useAuth();
   const [view, setView] = useState<View>('landing');
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = window.localStorage.getItem('folio-theme');
@@ -82,7 +85,7 @@ function App() {
                 <ChevronRight size={14} />
                 <strong>{view === 'settings' ? 'Settings' : activePage?.title}</strong>
               </div>
-              <div className="topbar-actions">
+              <div className="topbar-actions"><button className="topbar-settings" onClick={() => void logout()}>Sign out</button>
                 <span className="preview-status"><span /> Preview mode</span>
                 <button className="icon-button topbar-icon" title="Search" aria-label="Search" onClick={() => document.querySelector<HTMLInputElement>('.sidebar-search input')?.focus()}><Search size={17} /></button>
                 <button className="icon-button topbar-icon" title="Notifications" aria-label="Notifications"><Bell size={17} /></button>
@@ -125,4 +128,13 @@ function App() {
   );
 }
 
-export default App;
+function AuthenticatedApp() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <div className="auth-loading"><span className="auth-brand-mark">f.</span><p>Preparing your workspace…</p></div>;
+  if (!user) return <AuthPage />;
+  return <FolioApp />;
+}
+
+export default function App() {
+  return <AuthProvider><AuthenticatedApp /></AuthProvider>;
+}
