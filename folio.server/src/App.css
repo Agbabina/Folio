@@ -52,3 +52,5 @@
 .math-template-row button{border:1px solid #e9e5ed;border-radius:6px;background:#fff;padding:5px 8px;color:#71687d;font-size:10px}
 .math-template-row button:hover{background:#f4f1fa;border-color:#cfc4e3}
 .math-block-card{flex:1;min-width:0}
+
+@import './styles/editor.css';
