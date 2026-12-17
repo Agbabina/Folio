@@ -178,9 +178,9 @@ function App() {
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
   async function persistBlock(block: Block) { await updateBlock(block, block.content); await refreshQueue(); }
-  async function editBlock(block: Block, content: string) {
-    setBlocks(old => old.map(item => item.id === block.id ? { ...item, content } : item));
-    const updated = await updateBlock(block, content);
+  async function editBlock(block: Block, content: string, type = block.type) {
+    setBlocks(old => old.map(item => item.id === block.id ? { ...item, content, type } : item));
+    const updated = await updateBlock(block, content, type);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item)); await refreshQueue();
   }
   async function runSlashCommand(block: Block, raw: string) {
@@ -304,7 +304,7 @@ function App() {
           <div className="block-stack">
             {blocks.map(block => <div className="block-row" key={block.id}>
               {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>
-              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void updateBlock(block, '', 0)} /> : <div className="block-editor-control">
+              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void editBlock(block, '', 0)} /> : <div className="block-editor-control">
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
