@@ -180,7 +180,7 @@ function App() {
     }
     void findBacklinks().catch(() => { if (!cancelled) setBacklinks([]); });
     return () => { cancelled = true; };
-  }, [pages, selectedPage?.id, selectedPage?.title, blocks]);
+  }, [pages, selectedPage?.id, selectedPage?.title]);
 
   useEffect(() => { void refreshQueue(); }, [refreshQueue]);
   useEffect(() => {
