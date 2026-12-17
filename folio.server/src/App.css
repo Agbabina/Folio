@@ -137,3 +137,44 @@
 .math-preview-content{max-width:100%;font-size:19px;color:#393342}
 .block-row:hover .block-delete{opacity:1}
 @media(max-width:760px){.block-delete{opacity:.7}.block-note{opacity:.65}.page-list{max-height:35vh}}
+
+
+/* Tasks, collapsible heading hierarchy and tactile flashcards */
+.folio-task{flex:1;min-width:0;padding:12px 14px;border:1px solid #e9e5ed;border-radius:12px;background:linear-gradient(135deg,#fff,#fbfaff);transition:border-color .18s,box-shadow .18s}
+.folio-task:focus-within{border-color:#c9bce0;box-shadow:0 5px 22px #59427d10}
+.folio-task-main{display:flex;align-items:center;gap:11px}
+.folio-task-main>input[type=checkbox]{width:17px;height:17px;accent-color:#806bb0;flex:0 0 auto}
+.folio-task-title{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#403a49;font:500 14px/1.5 inherit;padding:3px 0}
+.folio-task.is-done .folio-task-title{text-decoration:line-through;color:#a7a1ad}
+.folio-task-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 0 28px;color:#9a93a2;font-size:10px}
+.folio-task-meta label{display:flex;align-items:center;gap:6px}
+.folio-task-meta input,.folio-task-meta select{border:1px solid #eeeaf2;border-radius:6px;background:#fff;padding:5px 7px;color:#777080;font-size:10px}
+.task-priority{margin-left:auto;padding:4px 8px;border-radius:99px;background:#f1eff5;color:#81768f;font-weight:700}
+.task-priority.priority-high{background:#fff0ed;color:#bd6559}.task-priority.priority-low{background:#edf6f1;color:#54866d}
+.heading-collapse-slot{display:flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px}
+.heading-collapse{width:23px;height:25px;border:0;border-radius:6px;background:transparent;color:#a49aae;font-size:14px;opacity:.45;transition:opacity .15s,background .15s,color .15s}
+.block-row:hover .heading-collapse,.heading-collapse:focus-visible{opacity:1}
+.heading-collapse:hover{background:#f1edf7;color:#765e9b}
+.folio-flashcard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.folio-flashcard-top>span{font-size:9px;font-weight:800;letter-spacing:1.2px;color:#978da6}
+.folio-flashcard-top button{border:1px solid #ece7f1;border-radius:7px;background:#fff;padding:6px 10px;color:#78698f;font-size:10px}
+.folio-flip-scene{perspective:1200px;width:100%;min-height:190px}
+.folio-flip-card{position:relative;display:block;width:100%;min-height:190px;border:0;border-radius:16px;background:transparent;padding:0;text-align:center;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.2,.78,.2,1);cursor:pointer}
+.folio-flip-card.is-flipped{transform:rotateY(180deg)}
+.folio-flip-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:26px;border:1px solid #e7e0f0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 30px #30204412}
+.folio-flip-front{background:radial-gradient(circle at 15% 10%,#fff 0,#faf7ff 55%,#f1ebfa 100%);color:#463b58}
+.folio-flip-back{transform:rotateY(180deg);background:radial-gradient(circle at 85% 10%,#fff 0,#f4f8f5 60%,#eaf4ed 100%);border-color:#dcebe1;color:#365343}
+.folio-flip-face small{font-size:9px;letter-spacing:1.4px;font-weight:800;color:#9b8eaf}
+.folio-flip-face strong{max-width:560px;font-size:clamp(17px,2.5vw,23px);line-height:1.45;font-weight:600}
+.folio-flashcard-fields{margin:4px 0 14px}
+.sidebar{scrollbar-width:thin}
+.sidebar .nav-label{margin-top:24px}
+.nav-item{position:relative;min-height:39px;margin:2px 0;padding:0 12px;border-radius:9px;font-size:12px}
+.nav-item.active{background:linear-gradient(90deg,#f0ebf8,#f8f6fb);color:#624d86;font-weight:700}
+.nav-item.active:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 4px 4px 0;background:#927bb9}
+.section-heading{margin-top:24px}
+.workspace-item,.page-item{min-height:36px;border-radius:8px;padding:0 10px;font-size:11px}
+.workspace-item.selected,.page-item.selected{background:#f2eef8;color:#624d86;font-weight:700}
+.page-list{padding-bottom:12px}
+.sidebar-bottom{border-top:1px solid #f0edf3;padding-top:13px}
+@media(prefers-reduced-motion:reduce){.folio-flip-card,.folio-task,.nav-item,.workspace-item,.page-item{transition:none!important}}
