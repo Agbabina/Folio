@@ -234,7 +234,7 @@ function App() {
     setMessage(next.includes(selectedPage.id) ? 'Added to favourites' : 'Removed from favourites');
     setFavouriteVersion(v => v + 1);
   }
-  const [favouriteVersion, setFavouriteVersion] = useState(0);
+  const [, setFavouriteVersion] = useState(0);
   async function saveTitle(value: string) {
     setTitle(value);
     const page = selectedPage; if (!page) return;
