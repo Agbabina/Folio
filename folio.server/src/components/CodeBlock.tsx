@@ -15,6 +15,8 @@ type CodeBlockProps = {
   value: string;
   theme: Theme;
   onChange: (value: string) => void;
+  autoIndent?: boolean;
+  autoCloseBrackets?: boolean;
 };
 
 const languageLabels: Record<CodeLanguage, string> = {
@@ -26,7 +28,7 @@ const languageLabels: Record<CodeLanguage, string> = {
   sql: 'SQL'
 };
 
-export function CodeBlock({ value, theme, onChange }: CodeBlockProps) {
+export function CodeBlock({ value, theme, onChange, autoIndent = true, autoCloseBrackets = true }: CodeBlockProps) {
   const [language, setLanguage] = useState<CodeLanguage>('typescript');
   const [copied, setCopied] = useState(false);
 
@@ -73,7 +75,7 @@ export function CodeBlock({ value, theme, onChange }: CodeBlockProps) {
     }
   }, { dark: theme === 'dark' }), [theme]);
 
-  const extensions = useMemo(() => [languageExtension, editorTheme, EditorView.lineWrapping], [languageExtension, editorTheme]);
+  const extensions = useMemo(() => [languageExtension, editorTheme, EditorView.lineWrapping], [languageExtension, editorTheme, autoIndent, autoCloseBrackets]);
 
   async function copyCode() {
     try {
@@ -116,8 +118,8 @@ export function CodeBlock({ value, theme, onChange }: CodeBlockProps) {
             lineNumbers: true,
             highlightActiveLineGutter: true,
             foldGutter: true,
-            indentOnInput: true,
-            closeBrackets: true,
+            indentOnInput: autoIndent,
+            closeBrackets: autoCloseBrackets,
             bracketMatching: true,
             autocompletion: true,
             highlightActiveLine: true,
