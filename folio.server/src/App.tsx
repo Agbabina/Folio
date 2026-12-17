@@ -12,6 +12,8 @@ const iconFor = (page: Page) => page.icon || '📄';
 
 function App() {
   const desktopMode = new URLSearchParams(window.location.search).get('desktop') === '1';
+  const [notes, setNotes] = useState<Record<string,string>>(() => JSON.parse(localStorage.getItem('folio.block-notes') || '{}'));
+  const [focusMode, setFocusMode] = useState(false);
   const [font, setFont] = useState(() => localStorage.getItem('folio.font') || 'Inter');
   const [user, setUser] = useState<User | null>(currentUser());
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -159,6 +161,56 @@ function App() {
     setBlocks(old => old.map(item => item.id === block.id ? updated : item));
     await refreshQueue(); return true;
   }
+
+  function saveBlockNote(blockId: string) {
+    const note = window.prompt('Note for this block', notes[blockId] || '');
+    if (note === null) return;
+    const next = { ...notes, [blockId]: note };
+    setNotes(next); localStorage.setItem('folio.block-notes', JSON.stringify(next));
+  }
+  async function duplicatePage() {
+    if (!selectedPage) return;
+    const copy = await createPage(workspaceId, (selectedPage.title || 'Untitled') + ' copy');
+    const sourceBlocks = await loadBlocks(selectedPage.id);
+    for (const block of sourceBlocks) await createBlock(copy.id, block.type, block.content, block.position);
+    setPages(old => [copy, ...old]); setPageId(copy.id); await refreshQueue();
+  }
+  function exportMarkdown() {
+    if (!selectedPage) return;
+    const lines = ['# ' + (title || 'Untitled'), ''];
+    for (const block of blocks) {
+      if (block.type === 1) lines.push('# ' + block.content);
+      else if (block.type === 2) lines.push('## ' + block.content);
+      else if (block.type === 8) lines.push('- ' + block.content);
+      else if (block.type === 9) lines.push('1. ' + block.content);
+      else if (block.type === 7) lines.push('- [ ] ' + block.content);
+      else if (block.type === 13) lines.push('~~~\n' + block.content + '\n~~~');
+      else if (block.type === 11) lines.push('> ' + block.content);
+      else lines.push(block.content);
+      lines.push('');
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob); const link = document.createElement('a');
+    link.href = url; link.download = (title || 'folio-note').replace(/[^a-z0-9-_]/gi, '-') + '.md'; link.click(); URL.revokeObjectURL(url);
+  }
+  async function addTemplate(kind: 'tutorial' | 'lesson') {
+    if (!workspaceId) return;
+    const page = await createPage(workspaceId, kind === 'tutorial' ? 'New tutorial' : 'Lesson notes');
+    const rows: [number,string][] = kind === 'tutorial'
+      ? [[1,'Tutorial title'],[0,'What you will build'],[2,'Prerequisites'],[0,'List the tools and knowledge needed.'],[2,'Step 1 — Explain the concept'],[0,'Write the explanation here.'],[2,'Code example'],[13,'// Add your code'],[2,'Try it yourself'],[7,'Complete the exercise']]
+      : [[1,'Lesson title'],[0,'Learning objectives'],[2,'Key concepts'],[0,'Write your notes here.'],[2,'Questions'],[7,'Review this concept']];
+    for (let i=0;i<rows.length;i++) await createBlock(page.id, rows[i][0], rows[i][1], i);
+    setPages(old => [page, ...old]); setPageId(page.id); await refreshQueue();
+  }
+  function toggleFavourite() {
+    if (!selectedPage) return;
+    const ids = JSON.parse(localStorage.getItem('folio.favourites') || '[]') as string[];
+    const next = ids.includes(selectedPage.id) ? ids.filter(id => id !== selectedPage.id) : [...ids, selectedPage.id];
+    localStorage.setItem('folio.favourites', JSON.stringify(next));
+    setMessage(next.includes(selectedPage.id) ? 'Added to favourites' : 'Removed from favourites');
+    setFavouriteVersion(v => v + 1);
+  }
+  const [favouriteVersion, setFavouriteVersion] = useState(0);
   async function saveTitle(value: string) {
     setTitle(value);
     const page = selectedPage; if (!page) return;
@@ -189,7 +241,7 @@ function App() {
   );
 
   return (
-    <div className="app-shell">
+    <div className={focusMode ? "app-shell focus-mode" : "app-shell"}>
       <aside className={sidebarOpen ? 'sidebar' : 'sidebar collapsed'}>
         <div className="sidebar-top">
           <button className="brand" onClick={() => setSidebarOpen(!sidebarOpen)}><span className="brand-mark small">f<span>.</span></span>{sidebarOpen && <span>folio</span>}</button>
@@ -211,14 +263,14 @@ function App() {
         </>}
       </aside>
       <main className="main-panel">
-        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><button className="icon-button" title="Command palette (Ctrl+K)" onClick={() => setPaletteOpen(true)}>⌘</button><button className="icon-button" title="Page history" onClick={() => setHistoryOpen(true)}>◷</button><span className={desktopMode ? 'sync-pill offline' : online ? 'sync-pill' : 'sync-pill offline'}><i />{desktopMode ? 'Local only' : online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><select className="font-picker" aria-label="Editor font" value={font} onChange={event => setFont(event.target.value)}><option>Space Grotesk</option><option>Arial</option><option>Inter</option><option>Jakarta Sans</option><option>JetBrains Mono</option></select><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{(user?.displayName || 'F').slice(0,1).toUpperCase()}</button></div></header>
+        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><button className="icon-button" title="Command palette (Ctrl+K)" onClick={() => setPaletteOpen(true)}>⌘</button><button className="icon-button" title="Page history" onClick={() => setHistoryOpen(true)}>◷</button><button className="icon-button" title="Focus mode" onClick={() => setFocusMode(v => !v)}>◉</button><span className={desktopMode ? 'sync-pill offline' : online ? 'sync-pill' : 'sync-pill offline'}><i />{desktopMode ? 'Local only' : online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><select className="font-picker" aria-label="Editor font" value={font} onChange={event => setFont(event.target.value)}><option>Space Grotesk</option><option>Arial</option><option>Inter</option><option>Jakarta Sans</option><option>JetBrains Mono</option></select><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{(user?.displayName || 'F').slice(0,1).toUpperCase()}</button></div></header>
         {selectedPage ? <article className="editor">
           <div className="editor-meta"><span>✧ &nbsp; DOCUMENT</span><span>Saved locally · {online ? 'Sync when connected' : 'Offline'}</span></div>
-          <input className="page-title" value={title} onChange={e => void saveTitle(e.target.value)} placeholder="Untitled" />
+          <input className="page-title" value={title} onChange={e => void saveTitle(e.target.value)} placeholder="Untitled" /><div className="page-tools"><button onClick={toggleFavourite}>{(JSON.parse(localStorage.getItem("folio.favourites") || "[]") as string[]).includes(pageId) ? "★ Favourite" : "☆ Favourite"}</button><button onClick={() => void duplicatePage()}>⧉ Duplicate</button><button onClick={exportMarkdown}>↓ Export Markdown</button><span>{blocks.reduce((n,b)=>n+b.content.trim().split(/\s+/).filter(Boolean).length,0)} words · {Math.max(1,Math.ceil(blocks.reduce((n,b)=>n+b.content.length,0)/1000))} min read</span></div>
           <p className="editor-hint">A page for your thoughts. Start writing, or add a block.</p>
           <div className="block-stack">
             {blocks.map(block => <div className="block-row" key={block.id}>
-              {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}
+              {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
@@ -280,7 +332,7 @@ function App() {
               </div>}
             </div>)}
           </div>
-          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›'][index]}</span>{name}</button>)}</div>}</div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
         </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
         {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
         {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
