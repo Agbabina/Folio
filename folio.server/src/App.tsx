@@ -4,6 +4,8 @@ import {
   createWorkspace, createPage, createBlock, updateBlock, updatePage, restoreSession, syncPending, pendingCount,
   type Workspace, type Page, type Block, type User
 } from './lib/folio';
+import { CodeBlock } from './components/CodeBlock';
+import { MathBlock } from './components/MathBlock';
 import './App.css';
 
 const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table'];
@@ -36,6 +38,9 @@ function App() {
   const [notes, setNotes] = useState<Record<string,string>>(() => JSON.parse(localStorage.getItem('folio.block-notes') || '{}'));
   const [focusMode, setFocusMode] = useState(false);
   const [font, setFont] = useState(() => localStorage.getItem('folio.font') || 'Inter');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [autoIndent, setAutoIndent] = useState(() => localStorage.getItem('folio.autoIndent') !== 'false');
+  const [autoCloseBrackets, setAutoCloseBrackets] = useState(() => localStorage.getItem('folio.autoCloseBrackets') !== 'false');
   const [user, setUser] = useState<User | null>(currentUser());
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
@@ -74,6 +79,7 @@ function App() {
     { label: 'Example', detail: 'Example or exercise', command: '/example', type: 20 },
     { label: 'Toggle section', detail: 'Collapsible notes', command: '/toggle', type: 21 },
     { label: 'Table', detail: 'Editable rows and columns', command: '/table', type: 22 },
+    { label: 'Math block', detail: 'LaTeX equation with live preview', command: '/math', type: 23 },
   ];
   const editorSuggestions = editorMenu?.kind === 'slash'
     ? slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(editorMenu.query.toLowerCase()))
@@ -113,6 +119,8 @@ function App() {
 
   useEffect(() => { void restoreSession().then(() => setUser(currentUser())); }, []);
   useEffect(() => { document.documentElement.style.setProperty('--folio-font', JSON.stringify(font)); localStorage.setItem('folio.font', font); }, [font]);
+  useEffect(() => { localStorage.setItem('folio.autoIndent', String(autoIndent)); }, [autoIndent]);
+  useEffect(() => { localStorage.setItem('folio.autoCloseBrackets', String(autoCloseBrackets)); }, [autoCloseBrackets]);
   useEffect(() => {
     const onOnline = () => { setOnline(true); void syncPending().then(refreshQueue).catch(() => setMessage('Some changes could not sync yet.')); };
     const onOffline = () => setOnline(false);
@@ -165,7 +173,7 @@ function App() {
   }
   async function addBlock(type: number) {
     if (!pageId) return;
-    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '';
+    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 ? '\\frac{a}{b}' : '';
     const value = await createBlock(pageId, type, defaultContent, blocks.length);
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
@@ -177,10 +185,10 @@ function App() {
   }
   async function runSlashCommand(block: Block, raw: string) {
     const command = raw.trim().split(/\s+/)[0].toLowerCase();
-    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22 };
+    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 23, '/equation': 23 };
     const type = commands[command];
     if (type === undefined) return false;
-    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '');
+    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 ? '\\frac{a}{b}' : '');
     const updated = await updateBlock(block, content, type);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item));
     await refreshQueue(); return true;
@@ -287,7 +295,8 @@ function App() {
         </>}
       </aside>
       <main className="main-panel">
-        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><button className="icon-button" title="Command palette (Ctrl+K)" onClick={() => setPaletteOpen(true)}>⌘</button><button className="icon-button" title="Page history" onClick={() => setHistoryOpen(true)}>◷</button><button className="icon-button" title="Focus mode" onClick={() => setFocusMode(v => !v)}>◉</button><span className={desktopMode ? 'sync-pill offline' : online ? 'sync-pill' : 'sync-pill offline'}><i />{desktopMode ? 'Local only' : online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><select className="font-picker" aria-label="Editor font" value={font} onChange={event => setFont(event.target.value)}><option>Space Grotesk</option><option>Arial</option><option>Inter</option><option>Jakarta Sans</option><option>JetBrains Mono</option></select><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{(user?.displayName || 'F').slice(0,1).toUpperCase()}</button></div></header>
+        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><button className="icon-button" title="Command palette (Ctrl+K)" onClick={() => setPaletteOpen(true)}>⌘</button><button className="icon-button" title="Page history" onClick={() => setHistoryOpen(true)}>◷</button><button className="icon-button" title="Focus mode" onClick={() => setFocusMode(v => !v)}>◉</button><span className={desktopMode ? 'sync-pill offline' : online ? 'sync-pill' : 'sync-pill offline'}><i />{desktopMode ? 'Local only' : online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><button className="icon-button settings-trigger" title="Settings" aria-label="Settings" onClick={() => setSettingsOpen(value => !value)}>⚙</button><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{(user?.displayName || 'F').slice(0,1).toUpperCase()}</button></div></header>
+        {settingsOpen && <div className="folio-settings-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false); }}><section className="folio-settings-dialog" role="dialog" aria-modal="true" aria-label="Folio settings"><div className="folio-settings-title"><div><span>PERSONALISE</span><h2>Editor settings</h2></div><button onClick={() => setSettingsOpen(false)} aria-label="Close settings">×</button></div><label className="folio-setting-row"><span><strong>Writing font</strong><small>Choose the typeface used throughout Folio.</small></span><select value={font} onChange={event => setFont(event.target.value)}><option>Inter</option><option>Space Grotesk</option><option>Arial</option><option>Jakarta Sans</option><option>JetBrains Mono</option></select></label><label className="folio-setting-row"><span><strong>Automatic indentation</strong><small>Indent new lines based on code structure.</small></span><input type="checkbox" checked={autoIndent} onChange={event => setAutoIndent(event.target.checked)} /></label><label className="folio-setting-row"><span><strong>Auto-close brackets</strong><small>Insert matching ), ], and } while typing.</small></span><input type="checkbox" checked={autoCloseBrackets} onChange={event => setAutoCloseBrackets(event.target.checked)} /></label><p className="folio-settings-note">These preferences are saved on this device and work offline.</p></section></div>}
         {selectedPage ? <article className="editor">
           <div className="editor-meta"><span>✧ &nbsp; DOCUMENT</span><span>Saved locally · {online ? 'Sync when connected' : 'Offline'}</span></div>
           <input className="page-title" value={title} onChange={e => void saveTitle(e.target.value)} placeholder="Untitled" /><div className="page-tools"><button onClick={toggleFavourite}>{(JSON.parse(localStorage.getItem("folio.favourites") || "[]") as string[]).includes(pageId) ? "★ Favourite" : "☆ Favourite"}</button><button onClick={() => void duplicatePage()}>⧉ Duplicate</button><button onClick={exportMarkdown}>↓ Export Markdown</button><span>{blocks.reduce((n,b)=>n+b.content.trim().split(/\s+/).filter(Boolean).length,0)} words · {Math.max(1,Math.ceil(blocks.reduce((n,b)=>n+b.content.length,0)/1000))} min read</span></div>
@@ -295,7 +304,7 @@ function App() {
           <div className="block-stack">
             {blocks.map(block => <div className="block-row" key={block.id}>
               {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>
-              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : <div className="block-editor-control">
+              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void updateBlock(block, '', 0)} /> : <div className="block-editor-control">
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
