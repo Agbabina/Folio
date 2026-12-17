@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react';
-import { Node, mergeAttributes } from '@tiptap/core';
+import { Node, mergeAttributes, nodeInputRule } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import { Code, Sigma, Bold, Italic, Underline as UnderlineIcon } from 'lucide-react';
@@ -49,7 +49,14 @@ const InlineEquation = Node.create({
       class: 'folio-inline-equation'
     }), `\\(${latex}\\)`];
   },
-  addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); }
+  addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); },
+  addInputRules() {
+    return [nodeInputRule({
+      find: /\\$\\$([^$\\n]+)\\$\\$/,
+      type: this.type,
+      getAttributes: match => ({ latex: match[1].trim() })
+    })];
+  }
 });
 
 type Props = {
@@ -59,9 +66,17 @@ type Props = {
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
   inlineCodeOnly?: boolean;
   onSlashCommand?: (command: string) => boolean;
+  className?: string;
 };
 
-export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand }: Props) {
+function toEditorContent(value: string) {
+  if (!value) return '<p></p>';
+  if (/^\\s*<(p|h[1-6]|blockquote|ul|ol|div)\\b/i.test(value)) return value;
+  const escaped = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>');
+  return `<p>${escaped}</p>`;
+}
+
+export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand, className = '' }: Props) {
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, codeBlock: false }),
     Underline,
@@ -70,7 +85,7 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
 
   const editor = useEditor({
     extensions,
-    content: value || '',
+    content: toEditorContent(value),
     immediatelyRender: false,
     onCreate: ({ editor: current }) => {
       if (headingLevel) current.commands.setNode('heading', { level: headingLevel });
@@ -107,7 +122,7 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     }).run();
   }
 
-  return <div className="folio-rich-text-shell">
+  return <div className={`folio-rich-text-shell ${className}`}>
     <div className="folio-inline-toolbar" contentEditable={false}>
       {!inlineCodeOnly && <>
         <button type="button" title="Bold" aria-label="Bold" onClick={() => activeEditor.chain().focus().toggleBold().run()} className={activeEditor.isActive('bold') ? 'active' : ''}><Bold size={14} /></button>
