@@ -21,7 +21,7 @@ function prepareMathSource(source: string): string {
   return '\\[' + trimmed + '\\]';
 }
 
-export function MathBlock({ value, onChange, onRemove }: MathBlockProps) {
+const mathTemplates = [\n  ['Fraction', '\\\\frac{a}{b}'],\n  ['Summation', '\\\\sum_{i=1}^{n} i'],\n  ['Integral', '\\\\int_{a}^{b} f(x)\\\\,dx'],\n  ['Limit', '\\\\lim_{x\\\\to 0} \\\\frac{\\\\sin x}{x}'],\n  ['Matrix', '\\\\begin{bmatrix}a & b\\\\\\\\c & d\\\\end{bmatrix}'],\n  ['Cases', '\\\\begin{cases}x^2 & x\\\\ge 0\\\\\\\\-x & x<0\\\\end{cases}']\n] as const;\n\nexport function MathBlock({ value, onChange, onRemove }: MathBlockProps) {
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
