@@ -73,8 +73,13 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     content: value || '',
     immediatelyRender: false,
     onCreate: ({ editor: current }) => {
-      if (inlineCodeOnly && current.getText().length > 0 && !current.isActive('code')) {
-        current.chain().selectAll().toggleCode().setTextSelection(0).run();
+      if (headingLevel) current.commands.setNode('heading', { level: headingLevel });
+      if (inlineCodeOnly) {
+        if (current.getText().length > 0 && !current.getHTML().includes('<code>')) {
+          current.chain().selectAll().toggleCode().setTextSelection(0).run();
+        } else if (current.getText().length === 0) {
+          current.chain().focus().toggleCode().run();
+        }
       }
     },
     editorProps: {

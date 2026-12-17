@@ -45,7 +45,7 @@ function parseSlashCommand(value: string): { type: BlockType; content: string } 
   };
   if (exact[command] !== undefined) {
     const type = exact[command];
-    return { type, content: type === BlockType.Code ? 'function solve() {\\n  return true;\\n}' : '' };
+    return { type, content: type === BlockType.Code ? 'function solve() {\n  return true;\n}' : '' };
   }
   const sigma = value.trim().match(/^\/sigma\s+range:([^\s]+)\s+index:([a-zA-Z])$/i);
   if (sigma) return { type: BlockType.BlockEquation, content: '\\sum_{' + sigma[2] + '=1}^{' + sigma[1] + '}' };
