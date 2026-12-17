@@ -30,5 +30,6 @@ public enum BlockType
     Example,
 
     InlineEquation,
-    BlockEquation
+    BlockEquation,
+    MathSection = 23
 }
