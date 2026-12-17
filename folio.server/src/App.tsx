@@ -218,7 +218,7 @@ function App() {
     const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 24, '/equation': 24 };
     const type = commands[command];
     if (type === undefined) return false;
-    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 ? '\\frac{a}{b}' : '');
+    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 23 || type === 24 ? '\\frac{a}{b}' : '');
     const updated = await updateBlock(block, content, type);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item));
     await refreshQueue(); return true;
@@ -247,6 +247,7 @@ function App() {
       else if (block.type === 9) lines.push('1. ' + block.content);
       else if (block.type === 7) lines.push('- [ ] ' + block.content);
       else if (block.type === 13) lines.push('~~~\n' + block.content + '\n~~~');
+      else if (block.type === 24) lines.push('\\[\n' + block.content + '\n\\]');
       else if (block.type === 11) lines.push('> ' + block.content);
       else lines.push(block.content);
       lines.push('');
