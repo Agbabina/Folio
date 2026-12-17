@@ -193,10 +193,10 @@ function App() {
   }, [blocks]);
   const filteredPages = useMemo(() => {
     const favourites = new Set<string>(JSON.parse(localStorage.getItem('folio.favourites') || '[]'));
-    const scoped = pages.filter(page => navView !== 'favourites' || favourites.has(page.id));
+    const scoped = pages.filter(page => navView === 'recent' || page.workspaceId === workspaceId).filter(page => navView !== 'favourites' || favourites.has(page.id));
     const ordered = navView === 'recent' ? [...scoped].sort((a, b) => (b.lastOpenedAt || '').localeCompare(a.lastOpenedAt || '')) : scoped;
     return ordered.filter(page => page.title.toLowerCase().includes(query.toLowerCase()));
-  }, [pages, query, navView, favouriteVersion]);
+  }, [pages, query, navView, favouriteVersion, workspaceId]);
 
   const refreshQueue = useCallback(async () => setQueued(await pendingCount()), []);
   const refreshWorkspaces = useCallback(async () => {
@@ -210,13 +210,15 @@ function App() {
   }, [workspaceId]);
   const refreshPages = useCallback(async (id: string) => {
     if (!id) { setPages([]); return; }
-    let values = await loadPages(id);
-    if (desktopMode && values.length === 0) {
+    const workspaceList = await loadWorkspaces();
+    let values = (await Promise.all(workspaceList.map(item => loadPages(item.id)))).flat();
+    const currentWorkspacePages = values.filter(page => page.workspaceId === id);
+    if (desktopMode && currentWorkspacePages.length === 0) {
       const blank = await createPage(id, '');
       const example = await createPage(id, 'Example');
       await createBlock(example.id, 1, 'Welcome to Folio', 0);
       await createBlock(example.id, 0, 'This is a separate example page. Your default page stays blank.', 1);
-      values = [blank, example];
+      values = [...values, blank, example];
     }
     setPages(values);
     if (!pageId && values[0]) setPageId(values[0].id);
@@ -457,7 +459,7 @@ function App() {
           {workspaces.map(workspace => <button key={workspace.id} className={workspace.id === workspaceId ? 'workspace-item selected' : 'workspace-item'} onClick={() => { setWorkspaceId(workspace.id); setPageId(''); }}><span>{workspace.icon || '▦'}</span><span className="truncate">{workspace.name}</span><span className="count">{workspace.pageCount}</span></button>)}
           <button className="new-workspace" onClick={addWorkspace}>＋ Add workspace</button>
           <div className="section-heading page-heading"><span>PAGES</span><button className="icon-button" onClick={addPage}>＋</button></div>
-          <div className="page-list">{filteredPages.map(page => <button key={page.id} className={page.id === pageId ? 'page-item selected' : 'page-item'} onClick={() => setPageId(page.id)}><span>{iconFor(page)}</span><span className="truncate">{page.title || 'Untitled'}</span></button>)}{filteredPages.length === 0 && <p className="sidebar-empty">{navView === 'favourites' ? 'No favourites yet' : query ? 'No matching pages' : 'No pages yet'}</p>}</div>
+          <div className="page-list">{filteredPages.map(page => <button key={page.id} className={page.id === pageId ? 'page-item selected' : 'page-item'} onClick={() => { setWorkspaceId(page.workspaceId); setPageId(page.id); }}><span>{iconFor(page)}</span><span className="truncate">{page.title || 'Untitled'}</span></button>)}{filteredPages.length === 0 && <p className="sidebar-empty">{navView === 'favourites' ? 'No favourites yet' : query ? 'No matching pages' : 'No pages yet'}</p>}</div>
           <div className="sidebar-bottom"><span className={online ? 'status-dot' : 'status-dot offline'}></span><span>{desktopMode ? 'Stored on this device' : online ? 'Online' : 'Working offline'}</span><span className="sync-count">{desktopMode ? 'No cloud sync' : queued ? `${queued} pending` : 'Up to date'}</span></div>
         </>}
       </aside>
@@ -538,7 +540,7 @@ function App() {
           {backlinks.length > 0 && <section className="folio-backlinks"><div className="folio-backlinks-heading">↗ LINKED MENTIONS <span>{backlinks.reduce((n, item) => n + item.excerpts.length, 0)}</span></div>{backlinks.map(item => <button key={item.page.id} onClick={() => setPageId(item.page.id)}><strong>{item.page.title || 'Untitled'}</strong><small>{item.excerpts[0]}</small></button>)}</section>}
           <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦','∑','?','▣','⌄','▤'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /database for a table, board or calendar · $...$ for inline math · [[Page title]] to reference a page</span></div>
         </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
-        {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
+        {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setWorkspaceId(match.workspaceId); setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
         {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
         {message && <div className="toast">{message}<button onClick={() => setMessage('')}>×</button></div>}
       </main>
