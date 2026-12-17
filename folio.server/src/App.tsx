@@ -64,10 +64,18 @@ function FlashcardBlock({ block, onSave }: { block: Block; onSave: (block: Block
   let data: { front: string; back: string };
   try { data = JSON.parse(block.content); } catch { data = { front: '', back: '' }; }
   const [revealed, setRevealed] = useState(false);
-  return <section className="folio-flashcard-editor"><div className="folio-flashcard-fields">
-    <label>FRONT <textarea value={data.front} placeholder="Question or term…" rows={2} onChange={e => onSave(block, JSON.stringify({ ...data, front: e.target.value }))} /></label>
-    <label>BACK <textarea value={data.back} placeholder="Answer or explanation…" rows={2} onChange={e => onSave(block, JSON.stringify({ ...data, back: e.target.value }))} /></label>
-  </div><button className="folio-flashcard-preview" onClick={() => setRevealed(v => !v)}><small>{revealed ? 'ANSWER' : 'QUESTION'} · CLICK TO FLIP</small><strong>{revealed ? (data.back || 'Your answer appears here') : (data.front || 'Your question appears here')}</strong></button></section>;
+  const [editing, setEditing] = useState(false);
+  return <section className="folio-flashcard-editor">
+    <div className="folio-flashcard-top"><span>STUDY CARD</span><button type="button" onClick={() => setEditing(v => !v)}>{editing ? 'Hide editor' : 'Edit card'}</button></div>
+    {editing && <div className="folio-flashcard-fields">
+      <label>FRONT <textarea value={data.front} placeholder="Question or term…" rows={2} onChange={e => onSave(block, JSON.stringify({ ...data, front: e.target.value }))} /></label>
+      <label>BACK <textarea value={data.back} placeholder="Answer or explanation…" rows={2} onChange={e => onSave(block, JSON.stringify({ ...data, back: e.target.value }))} /></label>
+    </div>}
+    <div className="folio-flip-scene"><button type="button" className={revealed ? 'folio-flip-card is-flipped' : 'folio-flip-card'} onClick={() => setRevealed(v => !v)} aria-label="Flip flashcard">
+      <span className="folio-flip-face folio-flip-front"><small>QUESTION · CLICK TO FLIP</small><strong>{data.front || 'Your question appears here'}</strong></span>
+      <span className="folio-flip-face folio-flip-back"><small>ANSWER · CLICK TO RETURN</small><strong>{data.back || 'Your answer appears here'}</strong></span>
+    </button></div>
+  </section>;
 }
 
 function CalloutBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
