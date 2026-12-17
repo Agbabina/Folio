@@ -53,3 +53,23 @@
 .math-template-row button:hover{background:#f4f1fa;border-color:#cfc4e3}
 .math-block-card{flex:1;min-width:0}
 
+
+/* Compact, calm code editor and inline math presentation */
+.code-block-card{width:100%;min-width:0;overflow:hidden;border:1px solid #e9e5ed;border-radius:11px;background:#fff;box-shadow:0 2px 8px #241a3008}
+.code-window-bar{display:flex;align-items:center;gap:9px;min-height:38px;padding:0 11px;border-bottom:1px solid #f0edf3;background:#fbfafc}
+.code-window-controls{display:flex;gap:5px}.code-window-controls span{width:8px;height:8px;border-radius:50%;display:block}
+.code-window-controls .control-red{background:#e58c88}.code-window-controls .control-green{background:#9ac5a1}.code-window-controls .control-blue{background:#e5c27b}
+.code-file-name{flex:1;min-width:0;color:#827b8b;font-size:10px}
+.code-file-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#a997cf;margin-right:6px}
+.code-icon-button{display:grid;place-items:center;min-width:26px;height:25px;padding:0 6px;border:1px solid #ece8f1;border-radius:6px;background:#fff;color:#777080;font-size:10px}
+.code-editor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-bottom:1px solid #f2eff5;background:#fff}
+.code-language-select{position:relative;display:flex;align-items:center;gap:6px;color:#9a93a2;font-size:9px;font-weight:700;letter-spacing:.6px}
+.code-language-select select{appearance:none;border:0;outline:0;background:transparent;color:#5c5665;font-size:10px;padding-right:14px;cursor:pointer}
+.code-language-select svg{position:absolute;right:0;pointer-events:none}
+.code-editor-hint{color:#aaa3b1;font-size:9px}.code-editor-surface{min-width:0}.code-editor-surface .cm-editor{font-size:12px}.code-editor-surface .cm-scroller{font-family:"Cascadia Code",Consolas,monospace;line-height:1.65}
+.code-editor-footer{display:flex;justify-content:space-between;padding:7px 11px;border-top:1px solid #f0edf3;color:#aaa3b1;font-size:9px}
+.code-editor-footer i{display:inline-block;width:3px;height:3px;border-radius:50%;background:#c5bfcc;vertical-align:middle;margin:0 5px}
+.legacy-math-inline .folio-inline-toolbar{display:none}
+.legacy-math-inline .folio-rich-text{min-height:34px;padding:8px 0}
+.folio-inline-equation{vertical-align:middle;border-radius:4px}
+.folio-inline-equation[data-selected="true"]{background:#f1edfa;outline:1px solid #cfc3e5}
