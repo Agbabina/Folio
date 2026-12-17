@@ -9,7 +9,7 @@ import { EditorView } from '@codemirror/view';
 import { ChevronDown, Copy, MoreHorizontal } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
-type CodeLanguage = 'typescript' | 'javascript' | 'csharp' | 'java' | 'cpp' | 'c' | 'python' | 'json' | 'sql' | 'html' | 'css' | 'razor';
+type CodeLanguage = 'typescript' | 'tsx' | 'javascript' | 'jsx' | 'csharp' | 'java' | 'cpp' | 'c' | 'python' | 'json' | 'sql' | 'html' | 'css' | 'razor';
 
 type CodeBlockProps = {
   value: string;
@@ -21,7 +21,9 @@ type CodeBlockProps = {
 
 const languageLabels: Record<CodeLanguage, string> = {
   typescript: 'TypeScript',
+  tsx: 'TSX · React + TypeScript',
   javascript: 'JavaScript',
+  jsx: 'JSX · React + JavaScript',
   python: 'Python',
   csharp: 'C#',
   java: 'Java',
@@ -43,7 +45,10 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
 
   const languageExtension = useMemo(() => {
     switch (language) {
-      case 'javascript': return javascript();
+      case 'javascript': return javascript({ jsx: false });
+      case 'jsx': return javascript({ jsx: true });
+      case 'tsx': return javascript({ typescript: true, jsx: true });
+      case 'typescript': return javascript({ typescript: true, jsx: false });
       case 'python': return python();
       case 'csharp':
       case 'java':
@@ -54,8 +59,7 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
       case 'razor': return javascript();
       case 'json': return json();
       case 'sql': return sql();
-      case 'typescript':
-      default: return javascript({ typescript: true, jsx: true });
+      default: return javascript({ typescript: true, jsx: false });
     }
   }, [language]);
 
@@ -108,7 +112,7 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
         <div className="code-window-controls" aria-label="Editor window controls">
           <span className="control-red" /><span className="control-green" /><span className="control-blue" />
         </div>
-        <div className="code-file-name"><span className="code-file-dot" /> untitled.{language === 'typescript' ? 'ts' : language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'csharp' ? 'cs' : language === 'java' ? 'java' : language === 'cpp' ? 'cpp' : language === 'c' ? 'c' : language}</div>
+        <div className="code-file-name"><span className="code-file-dot" /> untitled.{language === 'typescript' ? 'ts' : language === 'tsx' ? 'tsx' : language === 'javascript' ? 'js' : language === 'jsx' ? 'jsx' : language === 'python' ? 'py' : language === 'csharp' ? 'cs' : language === 'java' ? 'java' : language === 'cpp' ? 'cpp' : language === 'c' ? 'c' : language}</div>
         <button className="code-icon-button" onClick={copyCode} title="Copy code" aria-label="Copy code">{copied ? 'Copied' : <Copy size={14} />}</button>
         <button className="code-icon-button" title="More code actions" aria-label="More code actions"><MoreHorizontal size={16} /></button>
       </div>
