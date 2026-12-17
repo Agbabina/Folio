@@ -73,3 +73,6 @@
 .legacy-math-inline .folio-rich-text{min-height:34px;padding:8px 0}
 .folio-inline-equation{vertical-align:middle;border-radius:4px}
 .folio-inline-equation[data-selected="true"]{background:#f1edfa;outline:1px solid #cfc3e5}
+
+/* The selected typeface is an application-wide preference. Keep code itself monospaced. */
+.brand,.page-title,.welcome h1,.auth-card h1,.block-input.type-1,.block-input.type-2,.folio-rich-text h1,.folio-rich-text h2,.folio-rich-text h3,.folio-rich-text h4,.folio-rich-text h5,.folio-rich-text h6{font-family:var(--folio-font),Arial,sans-serif!important}
