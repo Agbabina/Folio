@@ -95,3 +95,24 @@
 .math-preview-label{padding:8px 10px;border-bottom:1px solid #f0edf3;color:#a19aa9;font-size:9px;font-weight:800;letter-spacing:.8px}
 .math-preview-content{display:grid;place-items:center;min-height:72px;padding:15px;color:#302b38;font-size:17px}
 .math-block-footer{display:flex;justify-content:space-between;padding:8px 12px;border-top:1px solid #f0edf3;color:#a19aa9;font-size:9px}
+
+/* Study blocks, backlinks and structured callouts */
+.folio-recall-card,.folio-flashcard-editor,.folio-callout{flex:1;min-width:0;border:1px solid #e9e5ed;border-radius:11px;background:#fff;padding:13px}
+.folio-special-label,.folio-callout-label{font-size:9px;font-weight:800;letter-spacing:1px;color:#8979a6;margin-bottom:8px}
+.folio-recall-card textarea,.folio-flashcard-fields textarea,.folio-callout textarea{display:block;width:100%;resize:vertical;border:0;outline:0;background:transparent;color:#484350;font:13px/1.65 inherit;padding:6px 2px}
+.folio-recall-card textarea+textarea{border-top:1px solid #eeeaf2;margin-top:8px}
+.recall-reveal{margin-top:8px;border:1px solid #e8e2f0;border-radius:7px;background:#f7f4fb;color:#715d94;padding:7px 11px;font-size:11px}
+.folio-flashcard-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.folio-flashcard-fields label{font-size:9px;font-weight:800;letter-spacing:.8px;color:#93899f}
+.folio-flashcard-fields label+label{border-left:1px solid #eeeaf2;padding-left:12px}
+.folio-flashcard-preview{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;width:100%;min-height:90px;margin-top:12px;border:1px dashed #d9cfe8;border-radius:9px;background:#faf8fd;color:#51475f;padding:15px;text-align:center}
+.folio-flashcard-preview small{font-size:8px;letter-spacing:1px;color:#9a8ab1}
+.folio-flashcard-preview strong{font-size:14px;font-weight:600}
+.folio-callout{border-left:4px solid #8d79bd;background:#f7f4fb}
+.callout-18{border-left-color:#d36b5c;background:#fff5f3}.callout-19{border-left-color:#d39a45;background:#fff9ed}.callout-20{border-left-color:#58a184;background:#f1f8f4}
+.callout-18 .folio-callout-label{color:#b75e53}.callout-19 .folio-callout-label{color:#a77a35}.callout-20 .folio-callout-label{color:#43846a}
+.folio-backlinks{margin:30px 0 8px 29px;padding:13px;border:1px solid #ece8f1;border-radius:10px;background:#fbfafc}
+.folio-backlinks-heading{display:flex;justify-content:space-between;margin-bottom:8px;color:#9489a2;font-size:9px;font-weight:800;letter-spacing:1px}
+.folio-backlinks button{display:flex;flex-direction:column;gap:3px;width:100%;padding:8px;border:0;border-radius:7px;background:transparent;text-align:left}
+.folio-backlinks button:hover{background:#f1eef7}.folio-backlinks strong{font-size:11px;color:#615473}.folio-backlinks small{font-size:10px;color:#9b95a2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.folio-flashcard-fields{grid-template-columns:1fr}.folio-flashcard-fields label+label{border-left:0;border-top:1px solid #eeeaf2;padding:10px 0 0}}
