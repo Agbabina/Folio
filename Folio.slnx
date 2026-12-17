@@ -1,7 +1,0 @@
-<Solution>
-  <Project Path="folio.server/folio.server.esproj">
-    <Build />
-    <Deploy />
-  </Project>
-  <Project Path="Folio/Folio.csproj" />
-</Solution>

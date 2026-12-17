@@ -27,6 +27,9 @@ function App() {
   const [queued, setQueued] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false);
   const selectedPage = pages.find(page => page.id === pageId);
   const filteredPages = useMemo(() => pages.filter(page => page.title.toLowerCase().includes(query.toLowerCase())), [pages, query]);
 
@@ -61,6 +64,14 @@ function App() {
   useEffect(() => { void refreshPages(workspaceId).catch(error => setMessage(error.message)); }, [workspaceId, refreshPages]);
   useEffect(() => { void refreshBlocks(pageId).catch(error => setMessage(error.message)); }, [pageId, refreshBlocks]);
   useEffect(() => { void refreshQueue(); }, [refreshQueue]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setPaletteOpen(value => !value); }
+      if (event.key === 'Escape') { setPaletteOpen(false); setHistoryOpen(false); setMenuOpen(false); }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
   useEffect(() => {
     if (!selectedPage) return;
     setTitle(selectedPage.title);
@@ -98,10 +109,21 @@ function App() {
     const value = await createBlock(pageId, type, '', blocks.length);
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
+  async function persistBlock(block: Block) { await updateBlock(block, block.content); await refreshQueue(); }
   async function editBlock(block: Block, content: string) {
     setBlocks(old => old.map(item => item.id === block.id ? { ...item, content } : item));
     const updated = await updateBlock(block, content);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item)); await refreshQueue();
+  }
+  async function runSlashCommand(block: Block, raw: string) {
+    const command = raw.trim().split(/\\s+/)[0].toLowerCase();
+    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20 };
+    const type = commands[command];
+    if (type === undefined) return false;
+    const content = raw.trim().slice(command.length).trim();
+    const updated = await updateBlock(block, content, type);
+    setBlocks(old => old.map(item => item.id === block.id ? updated : item));
+    await refreshQueue(); return true;
   }
   async function saveTitle(value: string) {
     setTitle(value);
@@ -155,7 +177,7 @@ function App() {
         </>}
       </aside>
       <main className="main-panel">
-        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><span className={online ? 'sync-pill' : 'sync-pill offline'}><i />{online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{user.displayName.slice(0,1).toUpperCase()}</button></div></header>
+        <header className="topbar"><div className="breadcrumbs"><span>{workspaces.find(item => item.id === workspaceId)?.name || 'Workspace'}</span><b>/</b><strong>{selectedPage?.title || 'Home'}</strong></div><div className="top-actions"><button className="icon-button" title="Command palette (Ctrl+K)" onClick={() => setPaletteOpen(true)}>⌘</button><button className="icon-button" title="Page history" onClick={() => setHistoryOpen(true)}>◷</button><span className={online ? 'sync-pill' : 'sync-pill offline'}><i />{online ? queued ? 'Sync pending' : 'Synced' : 'Offline mode'}</span><button className="icon-button" title="Add page" onClick={addPage}>＋</button><button className="avatar mini">{user.displayName.slice(0,1).toUpperCase()}</button></div></header>
         {selectedPage ? <article className="editor">
           <div className="editor-meta"><span>✧ &nbsp; DOCUMENT</span><span>Saved locally · {online ? 'Sync when connected' : 'Offline'}</span></div>
           <input className="page-title" value={title} onChange={e => void saveTitle(e.target.value)} placeholder="Untitled" />
@@ -167,11 +189,12 @@ function App() {
                 className={`block-input type-${block.type}`}
                 value={block.content}
                 rows={Math.max(1, Math.min(8, block.content.split('\n').length))}
-                placeholder={block.type === 8 ? 'List item' : block.type === 9 ? 'List item' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : 'Type something…'}
+                placeholder={block.type === 8 || block.type === 9 ? 'List item' : block.type === 7 ? 'Task — press Enter for another' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : block.type === 15 ? 'Inline code…' : block.type === 17 ? 'Information callout…' : block.type === 18 ? 'Danger zone…' : block.type === 19 ? 'Warning…' : block.type === 20 ? 'Example or exercise…' : 'Type / for a block command…'}
                 onChange={e => editBlock(block, e.target.value)}
                 onBlur={() => void persistBlock({ ...block, content: blocks.find(item => item.id === block.id)?.content ?? block.content })}
                 onKeyDown={event => {
-                  if (event.key === 'Enter' && !event.shiftKey && (block.type === 8 || block.type === 9)) {
+                  if (event.key === 'Enter' && !event.shiftKey && block.content.trim().startsWith('/')) { event.preventDefault(); void runSlashCommand(block, block.content); return; }
+                  if (event.key === 'Enter' && !event.shiftKey && (block.type === 8 || block.type === 9 || block.type === 7)) {
                     event.preventDefault();
                     void addBlock(block.type);
                   }
@@ -179,8 +202,10 @@ function App() {
               />
             </div>)}
           </div>
-          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›'][index]}</span>{name}</button>)}</div>}</div><span className="muted tiny">Tip: use the plus menu to insert a block</span></div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›'][index]}</span>{name}</button>)}</div>}</div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
         </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
+        {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
+        {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
         {message && <div className="toast">{message}<button onClick={() => setMessage('')}>×</button></div>}
       </main>
     </div>

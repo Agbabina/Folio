@@ -198,10 +198,10 @@ export async function createBlock(pageId: string, type: number, content: string,
   await enqueue('POST', '/api/block', body);
   return local;
 }
-export async function updateBlock(block: Block, content: string) {
-  const updated = { ...block, content, updatedAt: new Date().toISOString() };
+export async function updateBlock(block: Block, content: string, type = block.type) {
+  const updated = { ...block, type, content, updatedAt: new Date().toISOString() };
   await put('blocks', updated);
-  const body = { type: block.type, content };
+  const body = { type, content };
   if (navigator.onLine && hasSession()) {
     try { await request(`/api/block/${block.id}`, { method: 'PUT', body: JSON.stringify(body) }); return updated; }
     catch { /* queue for later */ }
