@@ -10,16 +10,22 @@ function InlineMathNodeView({ node, selected, updateAttributes }: NodeViewProps)
   const latex = String(node.attrs.latex ?? '');
   useEffect(() => {
     const element = previewRef.current;
-    if (!element || !window.MathJax?.typesetPromise) return;
+    if (!element) return;
     let cancelled = false;
     const render = async () => {
-      window.MathJax?.typesetClear?.([element]);
-      element.textContent = `\\(${latex}\\)`;
-      try { await window.MathJax?.typesetPromise?.([element]); } catch { /* Keep source if the TeX expression is invalid. */ }
+      if (!window.MathJax?.typesetPromise) return;
+      window.MathJax.typesetClear?.([element]);
+      element.textContent = `\\\\(${latex}\\\\)`;
+      try { await window.MathJax.typesetPromise([element]); } catch { /* Keep source if the TeX expression is invalid. */ }
       if (cancelled) window.MathJax?.typesetClear?.([element]);
     };
     void render();
-    return () => { cancelled = true; window.MathJax?.typesetClear?.([element]); };
+    window.addEventListener('mathjax-ready', render);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('mathjax-ready', render);
+      window.MathJax?.typesetClear?.([element]);
+    };
   }, [latex]);
   return <NodeViewWrapper as="span" className="folio-inline-equation" contentEditable={false} data-selected={selected ? 'true' : undefined}>
     <span ref={previewRef} onDoubleClick={() => { const next = window.prompt('Edit LaTeX', latex); if (next !== null) updateAttributes({ latex: next }); }} title="Double-click to edit equation">{`\\(${latex}\\)`}</span>
