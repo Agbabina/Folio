@@ -98,7 +98,9 @@ const slashItems = [
   { command: '/code', label: 'Code', detail: 'Code editor' },
   { command: '/toggle', label: 'Toggle section', detail: 'Collapsible notes' },
   { command: '/table', label: 'Table', detail: 'Editable table' },
-  { command: '/math', label: 'Math equation', detail: 'Displayed LaTeX equation' }
+  { command: '/math', label: 'Math equation', detail: 'Displayed LaTeX equation' },
+  { command: '/recall', label: 'Active recall', detail: 'Question with a hidden answer' },
+  { command: '/flashcard', label: 'Flashcard', detail: 'Flip between front and back' }
 ];
 
 export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand, className = '' }: Props) {
