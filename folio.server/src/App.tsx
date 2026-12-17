@@ -124,7 +124,7 @@ function App() {
     const scoped = pages.filter(page => navView !== 'favourites' || favourites.has(page.id));
     const ordered = navView === 'recent' ? [...scoped].sort((a, b) => (b.lastOpenedAt || '').localeCompare(a.lastOpenedAt || '')) : scoped;
     return ordered.filter(page => page.title.toLowerCase().includes(query.toLowerCase()));
-  }, [pages, query, navView]);
+  }, [pages, query, navView, favouriteVersion]);
 
   const refreshQueue = useCallback(async () => setQueued(await pendingCount()), []);
   const refreshWorkspaces = useCallback(async () => {
@@ -337,7 +337,7 @@ function App() {
     setMessage(next.includes(selectedPage.id) ? 'Added to favourites' : 'Removed from favourites');
     setFavouriteVersion(v => v + 1);
   }
-  const [, setFavouriteVersion] = useState(0);
+  const [favouriteVersion, setFavouriteVersion] = useState(0);
   async function saveTitle(value: string) {
     setTitle(value);
     const page = selectedPage; if (!page) return;
