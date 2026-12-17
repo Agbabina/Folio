@@ -24,14 +24,10 @@ function TableBlock({ block, onSave }: { block: Block; onSave: (block: Block, co
 
 function ToggleBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
   const [open, setOpen] = useState(false);
-  const parts = block.content.split('\
-');
+  const parts = block.content.split('\\n');
   const heading = parts[0] || 'Toggle section';
-  const body = parts.slice(1).join('\
-');
-  return <div className="folio-toggle"><button className="toggle-heading" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>{open ? '⌄' : '›'}</span>{heading}</button>{open && <textarea className="toggle-content" value={body} placeholder="Write the hidden details…" rows={Math.max(2, body.split('\
-').length)} onChange={e => onSave(block, heading + '\
-' + e.target.value)} />}</div>;
+  const body = parts.slice(1).join('\\n');
+  return <div className="folio-toggle"><button className="toggle-heading" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>{open ? '⌄' : '›'}</span>{heading}</button>{open && <textarea className="toggle-content" value={body} placeholder="Write the hidden details…" rows={Math.max(2, body.split('\\n').length)} onChange={e => onSave(block, heading + '\\n' + e.target.value)} />}</div>;
 }
 
 
@@ -169,8 +165,7 @@ function App() {
   }
   async function addBlock(type: number) {
     if (!pageId) return;
-    const defaultContent = type === 21 ? 'Toggle section\
-Write details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '';
+    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '';
     const value = await createBlock(pageId, type, defaultContent, blocks.length);
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
@@ -185,8 +180,7 @@ Write details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],[
     const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22 };
     const type = commands[command];
     if (type === undefined) return false;
-    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\
-Write details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '');
+    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : '');
     const updated = await updateBlock(block, content, type);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item));
     await refreshQueue(); return true;
@@ -214,15 +208,12 @@ Write details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],[
       else if (block.type === 8) lines.push('- ' + block.content);
       else if (block.type === 9) lines.push('1. ' + block.content);
       else if (block.type === 7) lines.push('- [ ] ' + block.content);
-      else if (block.type === 13) lines.push('~~~
-' + block.content + '
-~~~');
+      else if (block.type === 13) lines.push('~~~\n' + block.content + '\n~~~');
       else if (block.type === 11) lines.push('> ' + block.content);
       else lines.push(block.content);
       lines.push('');
     }
-    const blob = new Blob([lines.join('
-')], { type: 'text/markdown;charset=utf-8' });
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob); const link = document.createElement('a');
     link.href = url; link.download = (title || 'folio-note').replace(/[^a-z0-9-_]/gi, '-') + '.md'; link.click(); URL.revokeObjectURL(url);
   }
@@ -308,8 +299,7 @@ Write details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],[
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
-                rows={Math.max(1, Math.min(8, block.content.split('
-').length))}
+                rows={Math.max(1, Math.min(8, block.content.split('\n').length))}
                 placeholder={block.type === 8 || block.type === 9 ? 'List item' : block.type === 7 ? 'Task — press Enter for another' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : block.type === 15 ? 'Inline code…' : block.type === 17 ? 'Information callout…' : block.type === 18 ? 'Danger zone…' : block.type === 19 ? 'Warning…' : block.type === 20 ? 'Example or exercise…' : 'Type / for a block command…'}
                 onChange={e => {
                   const value = e.target.value;
