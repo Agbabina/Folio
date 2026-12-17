@@ -51,7 +51,7 @@ export function MathBlock({ value, onChange, onRemove }: MathBlockProps) {
       window.removeEventListener('mathjax-ready', typeset);
       window.MathJax?.typesetClear?.([element]);
     };
-  }, [value]);
+  }, [value, mode]);
 
   async function copyLatex() {
     try { await navigator.clipboard.writeText(value); } catch { /* Clipboard may be unavailable offline. */ }
