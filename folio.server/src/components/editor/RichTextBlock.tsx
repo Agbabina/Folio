@@ -5,7 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import { Code, Sigma, Bold, Italic, Underline as UnderlineIcon } from 'lucide-react';
 
-function InlineMathNodeView({ node, selected }: NodeViewProps) {
+function InlineMathNodeView({ node, selected, updateAttributes }: NodeViewProps) {
   const previewRef = useRef<HTMLSpanElement>(null);
   const latex = String(node.attrs.latex ?? '');
   useEffect(() => {
@@ -22,7 +22,7 @@ function InlineMathNodeView({ node, selected }: NodeViewProps) {
     return () => { cancelled = true; window.MathJax?.typesetClear?.([element]); };
   }, [latex]);
   return <NodeViewWrapper as="span" className="folio-inline-equation" contentEditable={false} data-selected={selected ? 'true' : undefined}>
-    <span ref={previewRef}>{`\\(${latex}\\)`}</span>
+    <span ref={previewRef} onDoubleClick={() => { const next = window.prompt('Edit LaTeX', latex); if (next !== null) updateAttributes({ latex: next }); }} title="Double-click to edit equation">{`\\(${latex}\\)`}</span>
   </NodeViewWrapper>;
 }
 
@@ -72,8 +72,12 @@ type Props = {
 function toEditorContent(value: string) {
   if (!value) return '<p></p>';
   if (/^\s*<(p|h[1-6]|blockquote|ul|ol|div)\b/i.test(value)) return value;
-  const escaped = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-  return `<p>${escaped}</p>`;
+  const escaped = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const withMath = escaped.replace(/\$\$([^$]+)\$\$/g, (_match, latex: string) => {
+    const safeLatex = latex.replace(/"/g, '&quot;');
+    return '<span data-inline-equation data-latex="' + safeLatex + '">\\(' + latex + '\\)</span>';
+  });
+  return '<p>' + withMath.replace(/\n/g, '<br>') + '</p>';
 }
 
 export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand, className = '' }: Props) {
