@@ -304,7 +304,303 @@ function App() {
           <div className="block-stack">
             {blocks.map(block => <div className="block-row" key={block.id}>
               {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>
-              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : `$${block.content}$`} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type $…$ for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
+              {block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : ' placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type ' + '$' + '…' + '$' + ' for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
+              <textarea
+                className={`block-input type-${block.type}`}
+                value={block.content}
+                rows={Math.max(1, Math.min(8, block.content.split('\n').length))}
+                placeholder={block.type === 8 || block.type === 9 ? 'List item' : block.type === 7 ? 'Task — press Enter for another' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : block.type === 15 ? 'Inline code…' : block.type === 17 ? 'Information callout…' : block.type === 18 ? 'Danger zone…' : block.type === 19 ? 'Warning…' : block.type === 20 ? 'Example or exercise…' : 'Type / for a block command…'}
+                onChange={e => {
+                  const value = e.target.value;
+                  void editBlock(block, value);
+                  const beforeCaret = value.slice(0, e.target.selectionStart);
+                  const match = beforeCaret.match(/(^|\s)(\/|@)([^\s]*)$/);
+                  if (match) {
+                    const kind = match[2] === '/' ? 'slash' : 'mention';
+                    setEditorMenu({ blockId: block.id, kind, query: match[3], index: 0, start: e.target.selectionStart - match[0].length + match[1].length });
+                  } else setEditorMenu(null);
+                }}
+                onBlur={() => { window.setTimeout(() => setEditorMenu(current => current?.blockId === block.id ? null : current), 120); void persistBlock({ ...block, content: blocks.find(item => item.id === block.id)?.content ?? block.content }); }}
+                onKeyDown={event => {
+                  if (editorMenu?.blockId === block.id && editorSuggestions.length) {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      setEditorMenu(current => current ? { ...current, index: (current.index + (event.key === 'ArrowDown' ? 1 : -1) + editorSuggestions.length) % editorSuggestions.length } : current);
+                      return;
+                    }
+                    if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) {
+                      event.preventDefault();
+                      const suggestion = editorSuggestions[editorMenu.index];
+                      if (suggestion) {
+                        if (editorMenu.kind === 'slash') {
+                          const remainder = block.content.slice(editorMenu.start).replace(/^\/[^\s]*\s?/, '');
+                          void runSlashCommand(block, (suggestion.command + ' ' + remainder).trimEnd());
+                        } else {
+                          const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                          const nextContent = block.content.slice(0, editorMenu.start) + suggestion.command + ' ' + block.content.slice(tokenEnd);
+                          void editBlock(block, nextContent);
+                        }
+                      }
+                      setEditorMenu(null);
+                      return;
+                    }
+                    if (event.key === 'Escape') { event.preventDefault(); setEditorMenu(null); return; }
+                  }
+                  if (event.key === 'Enter' && !event.shiftKey && block.content.trim().startsWith('/')) { event.preventDefault(); void runSlashCommand(block, block.content); return; }
+                  if (event.key === 'Enter' && !event.shiftKey && (block.type === 8 || block.type === 9 || block.type === 7)) {
+                    event.preventDefault();
+                    void addBlock(block.type);
+                  }
+                }}
+              />
+              {block.type === 13 && <button className="copy-code" title="Copy code" onClick={() => void navigator.clipboard.writeText(block.content).then(() => setMessage('Code copied'))}>Copy</button>}
+              </div>}
+              {editorMenu?.blockId === block.id && editorSuggestions.length > 0 && <div className="editor-autocomplete" role="listbox">
+                <div className="autocomplete-heading">{editorMenu.kind === 'slash' ? 'BLOCKS' : 'PAGES'} <span>↑ ↓ navigate · Tab insert</span></div>
+                {editorSuggestions.slice(0, 9).map((item, index) => <button type="button" role="option" aria-selected={index === editorMenu.index} className={index === editorMenu.index ? 'selected' : ''} key={item.command} onMouseDown={event => event.preventDefault()} onClick={() => {
+                  if (editorMenu.kind === 'slash') void runSlashCommand(block, item.command);
+                  else {
+                    const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                    void editBlock(block, block.content.slice(0, editorMenu.start) + item.command + ' ' + block.content.slice(tokenEnd));
+                  }
+                  setEditorMenu(null);
+                }}><strong>{item.label}</strong><span>{item.detail}</span><kbd>{item.command}</kbd></button>)}
+              </div>}
+            </div>)}
+          </div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
+        </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
+        {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
+        {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
+        {message && <div className="toast">{message}<button onClick={() => setMessage('')}>×</button></div>}
+      </main>
+    </div>
+  );
+}
+export default App;
+ + ' placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type $…$ for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
+              <textarea
+                className={`block-input type-${block.type}`}
+                value={block.content}
+                rows={Math.max(1, Math.min(8, block.content.split('\n').length))}
+                placeholder={block.type === 8 || block.type === 9 ? 'List item' : block.type === 7 ? 'Task — press Enter for another' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : block.type === 15 ? 'Inline code…' : block.type === 17 ? 'Information callout…' : block.type === 18 ? 'Danger zone…' : block.type === 19 ? 'Warning…' : block.type === 20 ? 'Example or exercise…' : 'Type / for a block command…'}
+                onChange={e => {
+                  const value = e.target.value;
+                  void editBlock(block, value);
+                  const beforeCaret = value.slice(0, e.target.selectionStart);
+                  const match = beforeCaret.match(/(^|\s)(\/|@)([^\s]*)$/);
+                  if (match) {
+                    const kind = match[2] === '/' ? 'slash' : 'mention';
+                    setEditorMenu({ blockId: block.id, kind, query: match[3], index: 0, start: e.target.selectionStart - match[0].length + match[1].length });
+                  } else setEditorMenu(null);
+                }}
+                onBlur={() => { window.setTimeout(() => setEditorMenu(current => current?.blockId === block.id ? null : current), 120); void persistBlock({ ...block, content: blocks.find(item => item.id === block.id)?.content ?? block.content }); }}
+                onKeyDown={event => {
+                  if (editorMenu?.blockId === block.id && editorSuggestions.length) {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      setEditorMenu(current => current ? { ...current, index: (current.index + (event.key === 'ArrowDown' ? 1 : -1) + editorSuggestions.length) % editorSuggestions.length } : current);
+                      return;
+                    }
+                    if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) {
+                      event.preventDefault();
+                      const suggestion = editorSuggestions[editorMenu.index];
+                      if (suggestion) {
+                        if (editorMenu.kind === 'slash') {
+                          const remainder = block.content.slice(editorMenu.start).replace(/^\/[^\s]*\s?/, '');
+                          void runSlashCommand(block, (suggestion.command + ' ' + remainder).trimEnd());
+                        } else {
+                          const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                          const nextContent = block.content.slice(0, editorMenu.start) + suggestion.command + ' ' + block.content.slice(tokenEnd);
+                          void editBlock(block, nextContent);
+                        }
+                      }
+                      setEditorMenu(null);
+                      return;
+                    }
+                    if (event.key === 'Escape') { event.preventDefault(); setEditorMenu(null); return; }
+                  }
+                  if (event.key === 'Enter' && !event.shiftKey && block.content.trim().startsWith('/')) { event.preventDefault(); void runSlashCommand(block, block.content); return; }
+                  if (event.key === 'Enter' && !event.shiftKey && (block.type === 8 || block.type === 9 || block.type === 7)) {
+                    event.preventDefault();
+                    void addBlock(block.type);
+                  }
+                }}
+              />
+              {block.type === 13 && <button className="copy-code" title="Copy code" onClick={() => void navigator.clipboard.writeText(block.content).then(() => setMessage('Code copied'))}>Copy</button>}
+              </div>}
+              {editorMenu?.blockId === block.id && editorSuggestions.length > 0 && <div className="editor-autocomplete" role="listbox">
+                <div className="autocomplete-heading">{editorMenu.kind === 'slash' ? 'BLOCKS' : 'PAGES'} <span>↑ ↓ navigate · Tab insert</span></div>
+                {editorSuggestions.slice(0, 9).map((item, index) => <button type="button" role="option" aria-selected={index === editorMenu.index} className={index === editorMenu.index ? 'selected' : ''} key={item.command} onMouseDown={event => event.preventDefault()} onClick={() => {
+                  if (editorMenu.kind === 'slash') void runSlashCommand(block, item.command);
+                  else {
+                    const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                    void editBlock(block, block.content.slice(0, editorMenu.start) + item.command + ' ' + block.content.slice(tokenEnd));
+                  }
+                  setEditorMenu(null);
+                }}><strong>{item.label}</strong><span>{item.detail}</span><kbd>{item.command}</kbd></button>)}
+              </div>}
+            </div>)}
+          </div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
+        </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
+        {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
+        {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
+        {message && <div className="toast">{message}<button onClick={() => setMessage('')}>×</button></div>}
+      </main>
+    </div>
+  );
+}
+export default App;
+ + block.content + ' placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type $…$ for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
+              <textarea
+                className={`block-input type-${block.type}`}
+                value={block.content}
+                rows={Math.max(1, Math.min(8, block.content.split('\n').length))}
+                placeholder={block.type === 8 || block.type === 9 ? 'List item' : block.type === 7 ? 'Task — press Enter for another' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : block.type === 15 ? 'Inline code…' : block.type === 17 ? 'Information callout…' : block.type === 18 ? 'Danger zone…' : block.type === 19 ? 'Warning…' : block.type === 20 ? 'Example or exercise…' : 'Type / for a block command…'}
+                onChange={e => {
+                  const value = e.target.value;
+                  void editBlock(block, value);
+                  const beforeCaret = value.slice(0, e.target.selectionStart);
+                  const match = beforeCaret.match(/(^|\s)(\/|@)([^\s]*)$/);
+                  if (match) {
+                    const kind = match[2] === '/' ? 'slash' : 'mention';
+                    setEditorMenu({ blockId: block.id, kind, query: match[3], index: 0, start: e.target.selectionStart - match[0].length + match[1].length });
+                  } else setEditorMenu(null);
+                }}
+                onBlur={() => { window.setTimeout(() => setEditorMenu(current => current?.blockId === block.id ? null : current), 120); void persistBlock({ ...block, content: blocks.find(item => item.id === block.id)?.content ?? block.content }); }}
+                onKeyDown={event => {
+                  if (editorMenu?.blockId === block.id && editorSuggestions.length) {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      setEditorMenu(current => current ? { ...current, index: (current.index + (event.key === 'ArrowDown' ? 1 : -1) + editorSuggestions.length) % editorSuggestions.length } : current);
+                      return;
+                    }
+                    if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) {
+                      event.preventDefault();
+                      const suggestion = editorSuggestions[editorMenu.index];
+                      if (suggestion) {
+                        if (editorMenu.kind === 'slash') {
+                          const remainder = block.content.slice(editorMenu.start).replace(/^\/[^\s]*\s?/, '');
+                          void runSlashCommand(block, (suggestion.command + ' ' + remainder).trimEnd());
+                        } else {
+                          const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                          const nextContent = block.content.slice(0, editorMenu.start) + suggestion.command + ' ' + block.content.slice(tokenEnd);
+                          void editBlock(block, nextContent);
+                        }
+                      }
+                      setEditorMenu(null);
+                      return;
+                    }
+                    if (event.key === 'Escape') { event.preventDefault(); setEditorMenu(null); return; }
+                  }
+                  if (event.key === 'Enter' && !event.shiftKey && block.content.trim().startsWith('/')) { event.preventDefault(); void runSlashCommand(block, block.content); return; }
+                  if (event.key === 'Enter' && !event.shiftKey && (block.type === 8 || block.type === 9 || block.type === 7)) {
+                    event.preventDefault();
+                    void addBlock(block.type);
+                  }
+                }}
+              />
+              {block.type === 13 && <button className="copy-code" title="Copy code" onClick={() => void navigator.clipboard.writeText(block.content).then(() => setMessage('Code copied'))}>Copy</button>}
+              </div>}
+              {editorMenu?.blockId === block.id && editorSuggestions.length > 0 && <div className="editor-autocomplete" role="listbox">
+                <div className="autocomplete-heading">{editorMenu.kind === 'slash' ? 'BLOCKS' : 'PAGES'} <span>↑ ↓ navigate · Tab insert</span></div>
+                {editorSuggestions.slice(0, 9).map((item, index) => <button type="button" role="option" aria-selected={index === editorMenu.index} className={index === editorMenu.index ? 'selected' : ''} key={item.command} onMouseDown={event => event.preventDefault()} onClick={() => {
+                  if (editorMenu.kind === 'slash') void runSlashCommand(block, item.command);
+                  else {
+                    const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                    void editBlock(block, block.content.slice(0, editorMenu.start) + item.command + ' ' + block.content.slice(tokenEnd));
+                  }
+                  setEditorMenu(null);
+                }}><strong>{item.label}</strong><span>{item.detail}</span><kbd>{item.command}</kbd></button>)}
+              </div>}
+            </div>)}
+          </div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
+        </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
+        {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
+        {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
+        {message && <div className="toast">{message}<button onClick={() => setMessage('')}>×</button></div>}
+      </main>
+    </div>
+  );
+}
+export default App;
+ + ' placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type $…$ for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
+              <textarea
+                className={`block-input type-${block.type}`}
+                value={block.content}
+                rows={Math.max(1, Math.min(8, block.content.split('\n').length))}
+                placeholder={block.type === 8 || block.type === 9 ? 'List item' : block.type === 7 ? 'Task — press Enter for another' : block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 13 ? 'Write code…' : block.type === 15 ? 'Inline code…' : block.type === 17 ? 'Information callout…' : block.type === 18 ? 'Danger zone…' : block.type === 19 ? 'Warning…' : block.type === 20 ? 'Example or exercise…' : 'Type / for a block command…'}
+                onChange={e => {
+                  const value = e.target.value;
+                  void editBlock(block, value);
+                  const beforeCaret = value.slice(0, e.target.selectionStart);
+                  const match = beforeCaret.match(/(^|\s)(\/|@)([^\s]*)$/);
+                  if (match) {
+                    const kind = match[2] === '/' ? 'slash' : 'mention';
+                    setEditorMenu({ blockId: block.id, kind, query: match[3], index: 0, start: e.target.selectionStart - match[0].length + match[1].length });
+                  } else setEditorMenu(null);
+                }}
+                onBlur={() => { window.setTimeout(() => setEditorMenu(current => current?.blockId === block.id ? null : current), 120); void persistBlock({ ...block, content: blocks.find(item => item.id === block.id)?.content ?? block.content }); }}
+                onKeyDown={event => {
+                  if (editorMenu?.blockId === block.id && editorSuggestions.length) {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      setEditorMenu(current => current ? { ...current, index: (current.index + (event.key === 'ArrowDown' ? 1 : -1) + editorSuggestions.length) % editorSuggestions.length } : current);
+                      return;
+                    }
+                    if (event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey)) {
+                      event.preventDefault();
+                      const suggestion = editorSuggestions[editorMenu.index];
+                      if (suggestion) {
+                        if (editorMenu.kind === 'slash') {
+                          const remainder = block.content.slice(editorMenu.start).replace(/^\/[^\s]*\s?/, '');
+                          void runSlashCommand(block, (suggestion.command + ' ' + remainder).trimEnd());
+                        } else {
+                          const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                          const nextContent = block.content.slice(0, editorMenu.start) + suggestion.command + ' ' + block.content.slice(tokenEnd);
+                          void editBlock(block, nextContent);
+                        }
+                      }
+                      setEditorMenu(null);
+                      return;
+                    }
+                    if (event.key === 'Escape') { event.preventDefault(); setEditorMenu(null); return; }
+                  }
+                  if (event.key === 'Enter' && !event.shiftKey && block.content.trim().startsWith('/')) { event.preventDefault(); void runSlashCommand(block, block.content); return; }
+                  if (event.key === 'Enter' && !event.shiftKey && (block.type === 8 || block.type === 9 || block.type === 7)) {
+                    event.preventDefault();
+                    void addBlock(block.type);
+                  }
+                }}
+              />
+              {block.type === 13 && <button className="copy-code" title="Copy code" onClick={() => void navigator.clipboard.writeText(block.content).then(() => setMessage('Code copied'))}>Copy</button>}
+              </div>}
+              {editorMenu?.blockId === block.id && editorSuggestions.length > 0 && <div className="editor-autocomplete" role="listbox">
+                <div className="autocomplete-heading">{editorMenu.kind === 'slash' ? 'BLOCKS' : 'PAGES'} <span>↑ ↓ navigate · Tab insert</span></div>
+                {editorSuggestions.slice(0, 9).map((item, index) => <button type="button" role="option" aria-selected={index === editorMenu.index} className={index === editorMenu.index ? 'selected' : ''} key={item.command} onMouseDown={event => event.preventDefault()} onClick={() => {
+                  if (editorMenu.kind === 'slash') void runSlashCommand(block, item.command);
+                  else {
+                    const tokenEnd = editorMenu.start + editorMenu.query.length + 1;
+                    void editBlock(block, block.content.slice(0, editorMenu.start) + item.command + ' ' + block.content.slice(tokenEnd));
+                  }
+                  setEditorMenu(null);
+                }}><strong>{item.label}</strong><span>{item.detail}</span><kbd>{item.command}</kbd></button>)}
+              </div>}
+            </div>)}
+          </div>
+          <div className="insert-area"><div className="insert-menu-wrap"><button className="add-block" onClick={() => setMenuOpen(!menuOpen)}>＋ <span>Add a block</span></button>{menuOpen && <div className="block-menu">{blockNames.map((name, index) => <button key={name} onClick={() => void addBlock(blockTypes[index])}><span>{['T','H₁','H₂','•','1.','□','❝','‹›','⌄','▦'][index]}</span>{name}</button>)}</div>}</div><div className="template-actions"><button onClick={() => void addTemplate("tutorial")}>＋ Tutorial template</button><button onClick={() => void addTemplate("lesson")}>＋ Lesson template</button></div><span className="muted tiny">Type /inline-code, /callout, /exercise, /danger, /task or /image</span></div>
+        </article> : <section className="welcome"><div className="welcome-icon">✳</div><p className="eyebrow">A LITTLE SPACE TO THINK</p><h1>Make something<br/>meaningful.</h1><p className="muted">Your ideas, notes and plans belong here.</p><button className="primary" onClick={addPage}>＋ Create your first page</button></section>}
+        {paletteOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setPaletteOpen(false); }}><div className="command-dialog"><input autoFocus placeholder="Search pages or commands…" value={paletteQuery} onChange={event => setPaletteQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { const match = filteredPages.find(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())); if (match) { setPageId(match.id); setPaletteOpen(false); setPaletteQuery(''); } } }} /><div className="command-results"><button onClick={() => { void addPage(); setPaletteOpen(false); }}>＋ Create page</button><button onClick={() => { setHistoryOpen(true); setPaletteOpen(false); }}>◷ Page history</button>{filteredPages.filter(page => page.title.toLowerCase().includes(paletteQuery.toLowerCase())).map(page => <button key={page.id} onClick={() => { setPageId(page.id); setPaletteOpen(false); setPaletteQuery(''); }}>{iconFor(page)} {page.title}</button>)}</div><p>Enter to open · Esc to close · Ctrl+K to toggle</p></div></div>}
+        {historyOpen && <div className="command-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}><div className="command-dialog"><h3>Page history</h3><p>Folio keeps your current edits on this device and syncs them when you reconnect.</p><p className="muted">Version snapshots and restore are coming in the next history layer. Your current page remains safely stored in IndexedDB.</p><button className="primary" onClick={() => setHistoryOpen(false)}>Close</button></div></div>}
+        {message && <div className="toast">{message}<button onClick={() => setMessage('')}>×</button></div>}
+      </main>
+    </div>
+  );
+}
+export default App;
+} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type $…$ for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /> : <div className="block-editor-control">
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
