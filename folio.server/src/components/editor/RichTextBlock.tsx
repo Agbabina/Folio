@@ -52,7 +52,7 @@ const InlineEquation = Node.create({
   addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); },
   addInputRules() {
     return [nodeInputRule({
-      find: /\\$\\$([^$\\n]+)\\$\\$/,
+      find: /\$\$([^$\n]+)\$\$/,
       type: this.type,
       getAttributes: match => ({ latex: match[1].trim() })
     })];
@@ -71,8 +71,8 @@ type Props = {
 
 function toEditorContent(value: string) {
   if (!value) return '<p></p>';
-  if (/^\\s*<(p|h[1-6]|blockquote|ul|ol|div)\\b/i.test(value)) return value;
-  const escaped = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>');
+  if (/^\s*<(p|h[1-6]|blockquote|ul|ol|div)\b/i.test(value)) return value;
+  const escaped = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
   return `<p>${escaped}</p>`;
 }
 
