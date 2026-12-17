@@ -15,7 +15,7 @@ function InlineMathNodeView({ node, selected, updateAttributes }: NodeViewProps)
     const render = async () => {
       if (!window.MathJax?.typesetPromise) return;
       window.MathJax.typesetClear?.([element]);
-      element.textContent = `\\\\(${latex}\\\\)`;
+      element.textContent = '\\(' + latex + '\\)';
       try { await window.MathJax.typesetPromise([element]); } catch { /* Keep source if the TeX expression is invalid. */ }
       if (cancelled) window.MathJax?.typesetClear?.([element]);
     };
@@ -58,7 +58,7 @@ const InlineEquation = Node.create({
   addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); },
   addInputRules() {
     return [nodeInputRule({
-      find: /\$\$([^$\n]+)\$\$/,
+      find: /(?:^|[^$])\$([^$\n]+)\$(?!\$)/,
       type: this.type,
       getAttributes: match => ({ latex: match[1].trim() })
     })];
@@ -79,9 +79,13 @@ function toEditorContent(value: string) {
   if (!value) return '<p></p>';
   if (/^\s*<(p|h[1-6]|blockquote|ul|ol|div)\b/i.test(value)) return value;
   const escaped = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const withMath = escaped.replace(/\$\$([^$]+)\$\$/g, (_match, latex: string) => {
+  const withDisplayMath = escaped.replace(/\$\$([^$]+)\$\$/g, (_match, latex: string) => {
     const safeLatex = latex.replace(/"/g, '&quot;');
     return '<span data-inline-equation data-latex="' + safeLatex + '">\\(' + latex + '\\)</span>';
+  });
+  const withMath = withDisplayMath.replace(/(^|[^$])\$([^$\n]+)\$(?!\$)/g, (_match, prefix: string, latex: string) => {
+    const safeLatex = latex.replace(/"/g, '&quot;');
+    return prefix + '<span data-inline-equation data-latex="' + safeLatex + '">\\(' + latex + '\\)</span>';
   });
   return '<p>' + withMath.replace(/\n/g, '<br>') + '</p>';
 }
