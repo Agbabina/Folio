@@ -1,4 +1,6 @@
 ﻿
+using System.ComponentModel.DataAnnotations;
+
 namespace Folio.DTOs;
 
 public record RegisterDto(
@@ -10,7 +12,7 @@ public record RegisterDto(
 public record LoginDto(
     string Email,
     string Password,
-    string? DeviceName = null
+    [StringLength(200)] string? DeviceName = null
 );
 
 public record RefreshTokenDto(

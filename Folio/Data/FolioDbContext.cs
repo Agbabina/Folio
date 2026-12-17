@@ -80,32 +80,6 @@ public class FolioDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(255);
 
-            entity.HasIndex(u => u.Email)
-                .IsUnique();
-
-            entity.Property(u => u.PasswordHash)
-                .IsRequired();
-
-            entity.HasMany(u => u.Workspaces)
-                .WithOne(w => w.User)
-                .HasForeignKey(w => w.UserId)
-                .IsRequired()
-                .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        // User configuration
-        modelBuilder.Entity<User>(entity =>
-        {
-            entity.HasKey(u => u.Id);
-
-            entity.Property(u => u.DisplayName)
-                .IsRequired()
-                .HasMaxLength(100);
-
-            entity.Property(u => u.Email)
-                .IsRequired()
-                .HasMaxLength(255);
-
             entity.Property(u => u.NormalizedEmail)
                 .IsRequired()
                 .HasMaxLength(255);
@@ -127,6 +101,9 @@ public class FolioDbContext : DbContext
         modelBuilder.Entity<RefreshToken>(entity =>
         {
             entity.HasKey(rt => rt.Id);
+
+            entity.Property(rt => rt.RowVersion)
+                .IsRowVersion();
 
             entity.Property(rt => rt.TokenHash)
                 .IsRequired()

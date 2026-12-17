@@ -8,16 +8,23 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Services;
 
-public class BlockService(FolioDbContext context) : IBlockService
+public class BlockService(FolioDbContext context, ICurrentUser currentUser) : IBlockService
 {
+    // Live blocks on live pages in the current user's workspaces.
+    private IQueryable<Block> OwnBlocks =>
+        context.Blocks.Where(b =>
+            b.DeletedAt == null &&
+            b.Page.DeletedAt == null &&
+            b.Page.Workspace.DeletedAt == null &&
+            b.Page.Workspace.UserId == currentUser.Id);
+
     // GET ALL BLOCKS
     public async Task<List<BlockResponseDto>> GetAllBlocksAsync(
         Guid? pageId = null,
         CancellationToken cancellationToken = default)
     {
-        var query = context.Blocks
-            .AsNoTracking()
-            .Where(b => b.DeletedAt == null);
+        var query = OwnBlocks
+            .AsNoTracking();
 
         if (pageId.HasValue)
         {
@@ -38,10 +45,10 @@ public class BlockService(FolioDbContext context) : IBlockService
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var block = await context.Blocks
+        var block = await OwnBlocks
             .AsNoTracking()
             .FirstOrDefaultAsync(
-                b => b.Id == id && b.DeletedAt == null,
+                b => b.Id == id,
                 cancellationToken);
 
         return block?.ToResponseDto();
@@ -54,7 +61,10 @@ public class BlockService(FolioDbContext context) : IBlockService
     {
         var pageExists = await context.Pages
             .AnyAsync(
-                p => p.Id == dto.PageId && p.DeletedAt == null,
+                p => p.Id == dto.PageId &&
+                     p.DeletedAt == null &&
+                     p.Workspace.DeletedAt == null &&
+                     p.Workspace.UserId == currentUser.Id,
                 cancellationToken);
 
         if (!pageExists)
@@ -74,13 +84,10 @@ public class BlockService(FolioDbContext context) : IBlockService
                 "Invalid block position.");
         }
 
-        // Make room for the new block.
-        foreach (var existingBlock in existingBlocks)
+        // Renumber the existing blocks, leaving a slot for the new one.
+        for (var i = 0; i < existingBlocks.Count; i++)
         {
-            if (existingBlock.Position >= dto.Position)
-            {
-                existingBlock.Position++;
-            }
+            existingBlocks[i].Position = i < dto.Position ? i : i + 1;
         }
 
         var now = DateTimeOffset.UtcNow;
@@ -109,9 +116,9 @@ public class BlockService(FolioDbContext context) : IBlockService
         UpdateBlockDto dto,
         CancellationToken cancellationToken = default)
     {
-        var block = await context.Blocks
+        var block = await OwnBlocks
             .FirstOrDefaultAsync(
-                b => b.Id == id && b.DeletedAt == null,
+                b => b.Id == id,
                 cancellationToken);
 
         if (block is null)
@@ -133,9 +140,9 @@ public class BlockService(FolioDbContext context) : IBlockService
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var block = await context.Blocks
+        var block = await OwnBlocks
             .FirstOrDefaultAsync(
-                b => b.Id == id && b.DeletedAt == null,
+                b => b.Id == id,
                 cancellationToken);
 
         if (block is null)
@@ -148,6 +155,19 @@ public class BlockService(FolioDbContext context) : IBlockService
         block.DeletedAt = now;
         block.UpdatedAt = now;
 
+        // Close the gap left by the deleted block.
+        var remaining = await context.Blocks
+            .Where(b => b.PageId == block.PageId &&
+                        b.DeletedAt == null &&
+                        b.Id != block.Id)
+            .OrderBy(b => b.Position)
+            .ToListAsync(cancellationToken);
+
+        for (var i = 0; i < remaining.Count; i++)
+        {
+            remaining[i].Position = i;
+        }
+
         await context.SaveChangesAsync(cancellationToken);
 
         return true;
@@ -159,9 +179,9 @@ public class BlockService(FolioDbContext context) : IBlockService
         int newPosition,
         CancellationToken cancellationToken = default)
     {
-        var block = await context.Blocks
+        var block = await OwnBlocks
             .FirstOrDefaultAsync(
-                b => b.Id == id && b.DeletedAt == null,
+                b => b.Id == id,
                 cancellationToken);
 
         if (block is null)

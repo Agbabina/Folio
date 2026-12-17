@@ -7,14 +7,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Services;
 
-public class WorkspaceService(FolioDbContext context) : IWorkspaceService
+public class WorkspaceService(FolioDbContext context, ICurrentUser currentUser) : IWorkspaceService
 {
+    private IQueryable<Workspace> OwnWorkspaces =>
+        context.Workspaces.Where(w => w.UserId == currentUser.Id && w.DeletedAt == null);
+
     // GET ALL WORKSPACES
     public async Task<List<WorkspaceResponseDto>> GetWorkspacesAsync()
     {
-        return await context.Workspaces
+        return await OwnWorkspaces
             .AsNoTracking()
-            .Where(w => w.DeletedAt == null)
             .OrderBy(w => w.Name)
             .Select(w => new WorkspaceResponseDto(
                 w.Id,
@@ -28,9 +30,9 @@ public class WorkspaceService(FolioDbContext context) : IWorkspaceService
     // GET WORKSPACE BY ID
     public async Task<WorkspaceResponseDto?> GetWorkspaceByIdAsync(Guid id)
     {
-        return await context.Workspaces
+        return await OwnWorkspaces
             .AsNoTracking()
-            .Where(w => w.Id == id && w.DeletedAt == null)
+            .Where(w => w.Id == id)
             .Select(w => new WorkspaceResponseDto(
                 w.Id,
                 w.Name,
@@ -49,6 +51,7 @@ public class WorkspaceService(FolioDbContext context) : IWorkspaceService
         var workspace = new Workspace
         {
             Id = Guid.NewGuid(),
+            UserId = currentUser.Id,
             Name = dto.Name,
             Icon = dto.Icon,
             CreatedAt = now,
@@ -71,8 +74,8 @@ public class WorkspaceService(FolioDbContext context) : IWorkspaceService
         Guid id,
         UpdateWorkspaceDto dto)
     {
-        var workspace = await context.Workspaces
-            .FirstOrDefaultAsync(w => w.Id == id && w.DeletedAt == null);
+        var workspace = await OwnWorkspaces
+            .FirstOrDefaultAsync(w => w.Id == id);
 
         if (workspace is null)
             return null;
@@ -97,9 +100,9 @@ public class WorkspaceService(FolioDbContext context) : IWorkspaceService
     // DELETE WORKSPACE (SOFT DELETE)
     public async Task<bool> DeleteWorkspaceAsync(Guid id)
     {
-        var workspace = await context.Workspaces
+        var workspace = await OwnWorkspaces
             .Include(w => w.Pages)
-            .FirstOrDefaultAsync(w => w.Id == id && w.DeletedAt == null);
+            .FirstOrDefaultAsync(w => w.Id == id);
 
         if (workspace is null)
             return false;

@@ -1,11 +1,13 @@
 ﻿
 using Folio.DTOs;
 using Folio.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Folio.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class BlockController(IBlockService blockService) : ControllerBase
 {

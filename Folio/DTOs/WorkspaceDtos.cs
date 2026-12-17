@@ -1,14 +1,16 @@
 ﻿
+using System.ComponentModel.DataAnnotations;
+
 namespace Folio.DTOs;
 
 public record CreateWorkspaceDto(
-    string Name,
-    string? Icon = null
+    [Required, StringLength(150)] string Name,
+    [StringLength(2048)] string? Icon = null
 );
 
 public record UpdateWorkspaceDto(
-    string Name,
-    string? Icon = null
+    [Required, StringLength(150)] string Name,
+    [StringLength(2048)] string? Icon = null
 );
 
 public record WorkspaceResponseDto(

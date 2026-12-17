@@ -7,11 +7,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Services;
 
-public class PageService(FolioDbContext context) : IPageService
+public class PageService(FolioDbContext context, ICurrentUser currentUser) : IPageService
 {
+    // Pages in the current user's workspaces that have not been deleted.
+    private IQueryable<Page> OwnPages =>
+        context.Pages.Where(p =>
+            p.Workspace.UserId == currentUser.Id && p.Workspace.DeletedAt == null);
+
     public async Task<List<PageResponseDto>> GetAllPagesAsync(Guid? workspaceId = null)
     {
-        return await context.Pages
+        return await OwnPages
             .AsNoTracking()
             .Where(p => p.DeletedAt == null)
             .Where(p => workspaceId == null || p.WorkspaceId == workspaceId)
@@ -23,7 +28,7 @@ public class PageService(FolioDbContext context) : IPageService
 
     public async Task<List<TrashPageDto>> GetTrashPagesAsync()
     {
-        return await context.Pages
+        return await OwnPages
             .AsNoTracking()
             .Where(p => p.DeletedAt != null)
             .OrderByDescending(p => p.DeletedAt)
@@ -33,7 +38,7 @@ public class PageService(FolioDbContext context) : IPageService
 
     public async Task<PageResponseDto?> GetPageByIdAsync(Guid id)
     {
-        var page = await context.Pages
+        var page = await OwnPages
             .FirstOrDefaultAsync(p => p.Id == id && p.DeletedAt == null);
 
         if (page is null) return null;
@@ -48,7 +53,9 @@ public class PageService(FolioDbContext context) : IPageService
     public async Task<PageResponseDto> CreatePageAsync(Guid workspaceId, CreatePageDto dto)
     {
         var workspaceExists = await context.Workspaces
-            .AnyAsync(w => w.Id == workspaceId);
+            .AnyAsync(w => w.Id == workspaceId &&
+                           w.UserId == currentUser.Id &&
+                           w.DeletedAt == null);
 
         if (!workspaceExists)
             throw new KeyNotFoundException($"Workspace {workspaceId} was not found.");
@@ -74,7 +81,7 @@ public class PageService(FolioDbContext context) : IPageService
 
     public async Task<PageResponseDto?> UpdatePageAsync(Guid id, UpdatePageDto dto)
     {
-        var page = await context.Pages
+        var page = await OwnPages
             .FirstOrDefaultAsync(p => p.Id == id && p.DeletedAt == null);
 
         if (page is null) return null;
@@ -89,7 +96,7 @@ public class PageService(FolioDbContext context) : IPageService
 
     public async Task<bool> TrashPageAsync(Guid id)
     {
-        var page = await context.Pages
+        var page = await OwnPages
             .FirstOrDefaultAsync(p => p.Id == id && p.DeletedAt == null);
 
         if (page is null) return false;
@@ -101,7 +108,7 @@ public class PageService(FolioDbContext context) : IPageService
 
     public async Task<PageResponseDto?> RestorePageAsync(Guid id)
     {
-        var page = await context.Pages
+        var page = await OwnPages
             .FirstOrDefaultAsync(p => p.Id == id && p.DeletedAt != null);
 
         if (page is null) return null;
@@ -115,7 +122,7 @@ public class PageService(FolioDbContext context) : IPageService
 
     public async Task<PageResponseDto?> ToggleFavouriteAsync(Guid id)
     {
-        var page = await context.Pages
+        var page = await OwnPages
             .FirstOrDefaultAsync(p => p.Id == id && p.DeletedAt == null);
 
         if (page is null) return null;

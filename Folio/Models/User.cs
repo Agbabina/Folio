@@ -1,6 +1,4 @@
-﻿using static System.Runtime.InteropServices.JavaScript.JSType;
-
-namespace Folio.Models
+﻿namespace Folio.Models
 {
     public class User
     {

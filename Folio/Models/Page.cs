@@ -1,6 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-
-namespace Folio.Models
+﻿namespace Folio.Models
 {
     public class Page
     {

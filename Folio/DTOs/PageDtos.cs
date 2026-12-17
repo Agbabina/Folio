@@ -1,5 +1,13 @@
-﻿public record CreatePageDto(string Title, string? Icon, string? CoverImageUrl);
-public record UpdatePageDto(string Title, string? Icon, string? CoverImageUrl);
+using System.ComponentModel.DataAnnotations;
+
+public record CreatePageDto(
+    [Required(AllowEmptyStrings = true), StringLength(300)] string Title,
+    [StringLength(2048)] string? Icon,
+    [StringLength(2048)] string? CoverImageUrl);
+public record UpdatePageDto(
+    [Required(AllowEmptyStrings = true), StringLength(300)] string Title,
+    [StringLength(2048)] string? Icon,
+    [StringLength(2048)] string? CoverImageUrl);
 public record PageResponseDto(Guid Id, string Title, string? Icon, string? CoverImageUrl,
                               bool IsFavourite, DateTimeOffset LastOpenedAt);
 public record TrashPageDto(Guid Id, string Title, DateTimeOffset DeletedAt); // list deleted pages

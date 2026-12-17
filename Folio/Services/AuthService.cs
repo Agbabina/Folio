@@ -139,15 +139,8 @@ public class AuthService(
         {
             if (storedToken.ReplacedByTokenHash is not null)
             {
-                var familyTokens = await context.RefreshTokens
-                    .Where(rt => rt.FamilyId == storedToken.FamilyId &&
-                                 rt.RevokedAt == null)
-                    .ToListAsync(cancellationToken);
-
-                foreach (var token in familyTokens)
-                    token.RevokedAt = now;
-
-                await context.SaveChangesAsync(cancellationToken);
+                await RevokeFamilyAsync(
+                    storedToken.FamilyId, now, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
 
@@ -159,8 +152,8 @@ public class AuthService(
             storedToken.AbsoluteExpiresAt <= now ||
             storedToken.User.DeletedAt != null)
         {
-            storedToken.RevokedAt = now;
-            await context.SaveChangesAsync(cancellationToken);
+            await RevokeFamilyAsync(
+                storedToken.FamilyId, now, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             throw new UnauthorizedAccessException(
@@ -186,7 +179,16 @@ public class AuthService(
 
         context.RefreshTokens.Add(response.StoredRefreshToken);
 
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another request used this token first.
+            throw new UnauthorizedAccessException("Invalid refresh token.");
+        }
+
         await transaction.CommitAsync(cancellationToken);
 
         return response.Response;
@@ -206,13 +208,23 @@ public class AuthService(
                 rt => rt.TokenHash == tokenHash,
                 cancellationToken);
 
-        if (storedToken is null || storedToken.RevokedAt.HasValue)
+        if (storedToken is null)
             return;
 
-        storedToken.RevokedAt = DateTimeOffset.UtcNow;
-
-        await context.SaveChangesAsync(cancellationToken);
+        // Revoke the whole session, in case the token was rotated a moment ago.
+        await RevokeFamilyAsync(
+            storedToken.FamilyId, DateTimeOffset.UtcNow, cancellationToken);
     }
+
+    private Task<int> RevokeFamilyAsync(
+        Guid familyId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        context.RefreshTokens
+            .Where(rt => rt.FamilyId == familyId && rt.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(rt => rt.RevokedAt, now),
+                cancellationToken);
 
     private async Task<AuthResponseDto> CreateSessionAsync(
         User user,

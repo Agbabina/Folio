@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="Folio.Server/folio.server.esproj">
+  <Project Path="folio.server/folio.server.esproj">
     <Build />
     <Deploy />
   </Project>

@@ -28,4 +28,7 @@ public class RefreshToken
     public string? DeviceName { get; set; }
 
     public DateTimeOffset? LastUsedAt { get; set; }
+
+    // Stops two simultaneous requests from both using this token.
+    public byte[] RowVersion { get; set; } = [];
 }

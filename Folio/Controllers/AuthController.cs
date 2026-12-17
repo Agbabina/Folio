@@ -2,6 +2,7 @@
 using Folio.DTOs;
 using Folio.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Folio.Controllers;
 
@@ -10,6 +11,7 @@ namespace Folio.Controllers;
 public class AuthController(IAuthService authService) : ControllerBase
 {
     [HttpPost("register")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Register(
         RegisterDto dto,
         CancellationToken cancellationToken)
@@ -32,6 +34,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(
         LoginDto dto,
         CancellationToken cancellationToken)
