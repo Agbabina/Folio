@@ -91,7 +91,8 @@ const slashItems = [
   { command: '/quote', label: 'Quote', detail: 'Quoted text' },
   { command: '/code', label: 'Code', detail: 'Code editor' },
   { command: '/toggle', label: 'Toggle section', detail: 'Collapsible notes' },
-  { command: '/table', label: 'Table', detail: 'Editable table' }
+  { command: '/table', label: 'Table', detail: 'Editable table' },
+  { command: '/math', label: 'Math equation', detail: 'Displayed LaTeX equation' }
 ];
 
 export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand, className = '' }: Props) {
