@@ -206,6 +206,15 @@ export async function createBlock(pageId: string, type: number, content: string,
   await enqueue('POST', '/api/block', body);
   return local;
 }
+export async function deleteBlock(block: Block) {
+  await remove('blocks', block.id);
+  if (!LOCAL_ONLY && navigator.onLine && hasSession()) {
+    try { await request(`/api/block/${block.id}`, { method: 'DELETE' }); return; }
+    catch { /* queue deletion for the next sync */ }
+  }
+  await enqueue('DELETE', `/api/block/${block.id}`);
+}
+
 export async function updateBlock(block: Block, content: string, type = block.type) {
   const updated = { ...block, type, content, updatedAt: new Date().toISOString() };
   await put('blocks', updated);
