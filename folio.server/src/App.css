@@ -53,4 +53,3 @@
 .math-template-row button:hover{background:#f4f1fa;border-color:#cfc4e3}
 .math-block-card{flex:1;min-width:0}
 
-@import './styles/editor.css';
