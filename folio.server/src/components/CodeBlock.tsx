@@ -35,7 +35,10 @@ const languageLabels: Record<CodeLanguage, string> = {
 };
 
 export function CodeBlock({ value, theme, onChange, autoIndent = true, autoCloseBrackets = true }: CodeBlockProps) {
-  const [language, setLanguage] = useState<CodeLanguage>('typescript');
+  const [language, setLanguage] = useState<CodeLanguage>(() => {
+    const saved = localStorage.getItem('folio.code-language') as CodeLanguage | null;
+    return saved && Object.prototype.hasOwnProperty.call(languageLabels, saved) ? saved : 'typescript';
+  });
   const [copied, setCopied] = useState(false);
 
   const languageExtension = useMemo(() => {
@@ -112,7 +115,7 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
       <div className="code-editor-toolbar">
         <label className="code-language-select">
           <span>LANGUAGE</span>
-          <select value={language} onChange={(event) => setLanguage(event.target.value as CodeLanguage)}>
+          <select value={language} onChange={(event) => { const next = event.target.value as CodeLanguage; setLanguage(next); localStorage.setItem('folio.code-language', next); }}>
             {Object.entries(languageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
           <ChevronDown size={12} />
