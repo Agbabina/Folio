@@ -21,7 +21,8 @@ export const BlockType = {
   Warning: 18,
   Example: 19,
   InlineEquation: 20,
-  BlockEquation: 21
+  BlockEquation: 21,
+  MathSection: 23
 } as const;
 
 export type BlockType = (typeof BlockType)[keyof typeof BlockType];
