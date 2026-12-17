@@ -14,7 +14,7 @@ function InlineMathNodeView({ node, selected }: NodeViewProps) {
     let cancelled = false;
     const render = async () => {
       window.MathJax?.typesetClear?.([element]);
-      element.textContent = `\\(${latex}\\)`;
+      element.textContent = `\\\\(${latex}\\\\)`;
       try { await window.MathJax?.typesetPromise?.([element]); } catch { /* Keep source if the TeX expression is invalid. */ }
       if (cancelled) window.MathJax?.typesetClear?.([element]);
     };
@@ -22,7 +22,7 @@ function InlineMathNodeView({ node, selected }: NodeViewProps) {
     return () => { cancelled = true; window.MathJax?.typesetClear?.([element]); };
   }, [latex]);
   return <NodeViewWrapper as="span" className="folio-inline-equation" contentEditable={false} data-selected={selected ? 'true' : undefined}>
-    <span ref={previewRef}>{`\\(${latex}\\)`}</span>
+    <span ref={previewRef}>{`\\\\(${latex}\\\\)`}</span>
   </NodeViewWrapper>;
 }
 
@@ -47,7 +47,7 @@ const InlineEquation = Node.create({
       'data-inline-equation': '',
       'data-latex': latex,
       class: 'folio-inline-equation'
-    }), `\\(${latex}\\)`];
+    }), `\\\\(${latex}\\\\)`];
   },
   addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); }
 });
@@ -97,10 +97,11 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
   });
 
   if (!editor) return <div className="folio-rich-text-loading" />;
+  const activeEditor = editor;
 
   function insertMath() {
     const latex = window.prompt('Enter inline LaTeX', 'x^2 + y^2 = z^2');
-    if (latex?.trim()) editor.chain().focus().insertContent({
+    if (latex?.trim()) activeEditor.chain().focus().insertContent({
       type: 'inlineEquation',
       attrs: { latex: latex.trim() }
     }).run();
@@ -109,13 +110,13 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
   return <div className="folio-rich-text-shell">
     <div className="folio-inline-toolbar" contentEditable={false}>
       {!inlineCodeOnly && <>
-        <button type="button" title="Bold" aria-label="Bold" onClick={() => editor.chain().focus().toggleBold().run()} className={editor.isActive('bold') ? 'active' : ''}><Bold size={14} /></button>
-        <button type="button" title="Italic" aria-label="Italic" onClick={() => editor.chain().focus().toggleItalic().run()} className={editor.isActive('italic') ? 'active' : ''}><Italic size={14} /></button>
-        <button type="button" title="Underline" aria-label="Underline" onClick={() => editor.chain().focus().toggleUnderline().run()}><UnderlineIcon size={14} /></button>
+        <button type="button" title="Bold" aria-label="Bold" onClick={() => activeEditor.chain().focus().toggleBold().run()} className={activeEditor.isActive('bold') ? 'active' : ''}><Bold size={14} /></button>
+        <button type="button" title="Italic" aria-label="Italic" onClick={() => activeEditor.chain().focus().toggleItalic().run()} className={activeEditor.isActive('italic') ? 'active' : ''}><Italic size={14} /></button>
+        <button type="button" title="Underline" aria-label="Underline" onClick={() => activeEditor.chain().focus().toggleUnderline().run()}><UnderlineIcon size={14} /></button>
       </>}
-      <button type="button" title="Inline code" aria-label="Inline code" onClick={() => editor.chain().focus().toggleCode().run()} className={editor.isActive('code') ? 'active' : ''}><Code size={14} /></button>
+      <button type="button" title="Inline code" aria-label="Inline code" onClick={() => activeEditor.chain().focus().toggleCode().run()} className={activeEditor.isActive('code') ? 'active' : ''}><Code size={14} /></button>
       {!inlineCodeOnly && <button type="button" title="Insert inline equation" aria-label="Insert inline equation" onClick={insertMath}><Sigma size={14} /></button>}
     </div>
-    <EditorContent editor={editor} />
+    <EditorContent editor={activeEditor} />
   </div>;
 }
