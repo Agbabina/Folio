@@ -104,7 +104,8 @@ const slashItems = [
   { command: '/table', label: 'Table', detail: 'Editable table' },
   { command: '/math', label: 'Math equation', detail: 'Displayed LaTeX equation' },
   { command: '/recall', label: 'Active recall', detail: 'Question with a hidden answer' },
-  { command: '/flashcard', label: 'Flashcard', detail: 'Flip between front and back' }
+  { command: '/flashcard', label: 'Flashcard', detail: 'Flip between front and back' },
+  { command: '/database', label: 'Database', detail: 'Table, board and calendar views' }
 ];
 
 export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand, className = '' }: Props) {
