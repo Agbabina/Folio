@@ -65,7 +65,7 @@ function App() {
   const desktopMode = new URLSearchParams(window.location.search).get('desktop') === '1';
   const [notes, setNotes] = useState<Record<string,string>>(() => JSON.parse(localStorage.getItem('folio.block-notes') || '{}'));
   const [focusMode, setFocusMode] = useState(false);
-  const [font, setFont] = useState(() => { const saved = localStorage.getItem('folio.font'); const migrated = localStorage.getItem('folio.font-default-migrated'); if (!migrated) { localStorage.setItem('folio.font-default-migrated', 'true'); if (!saved || saved === 'Inter') return 'Space Grotesk'; } return saved || 'Space Grotesk'; });
+  const [font, setFont] = useState(() => { const saved = localStorage.getItem('folio.font'); return saved && saved !== 'Inter' ? saved : 'Space Grotesk'; });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [autoIndent, setAutoIndent] = useState(() => localStorage.getItem('folio.autoIndent') !== 'false');
   const [autoCloseBrackets, setAutoCloseBrackets] = useState(() => localStorage.getItem('folio.autoCloseBrackets') !== 'false');
