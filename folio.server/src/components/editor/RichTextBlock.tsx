@@ -58,7 +58,7 @@ const InlineEquation = Node.create({
   addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); },
   addInputRules() {
     return [nodeInputRule({
-      find: /(?:^|[^$])\$([^$\n]+)\$(?!\$)/,
+      find: /(?<!\$)\$([^$\n]+)\$(?!\$)/,
       type: this.type,
       getAttributes: match => ({ latex: match[1].trim() })
     })];
