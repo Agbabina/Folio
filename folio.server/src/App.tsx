@@ -10,8 +10,8 @@ import { RichTextBlock } from './components/editor/RichTextBlock';
 import './App.css';
 import './styles/editor.css';
 
-const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table', 'Math equation', 'Active recall', 'Flashcard'];
-const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22, 24, 25, 26];
+const blockNames = ['Text', 'Heading 1', 'Heading 2', 'Bulleted list', 'Numbered list', 'To-do', 'Quote', 'Code', 'Toggle section', 'Table', 'Math equation', 'Active recall', 'Flashcard', 'Nested toggles'];
+const blockTypes = [0, 1, 2, 8, 9, 7, 11, 13, 21, 22, 24, 25, 26, 27];
 const iconFor = (page: Page) => page.icon || '📄';
 
 function TableBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
@@ -34,6 +34,30 @@ function ToggleBlock({ block, onSave }: { block: Block; onSave: (block: Block, c
   return <div className="folio-toggle"><button className="toggle-heading" aria-expanded={open} onClick={() => setOpen(value => !value)}><span>{open ? '⌄' : '›'}</span>{heading}</button>{open && <textarea className="toggle-content" value={body} placeholder="Write the hidden details…" rows={Math.max(2, body.split('\n').length)} onChange={e => onSave(block, heading + '\n' + e.target.value)} />}</div>;
 }
 
+
+type NestedToggleNode = { id: string; title: string; body: string; children: NestedToggleNode[] };
+
+function NestedToggleItem({ node, onChange, onDelete }: { node: NestedToggleNode; onChange: (next: NestedToggleNode) => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  return <div className="nested-toggle-item">
+    <div className="nested-toggle-heading"><button type="button" className="nested-toggle-arrow" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '⌄' : '›'}</button><input value={node.title} placeholder="Toggle title" onChange={e => onChange({ ...node, title: e.target.value })} /><button type="button" className="nested-toggle-remove" title="Remove nested toggle" onClick={onDelete}>×</button></div>
+    {open && <div className="nested-toggle-body"><textarea value={node.body} placeholder="Write inside this toggle…" rows={2} onChange={e => onChange({ ...node, body: e.target.value })} />
+      <div className="nested-toggle-children">{node.children.map(child => <NestedToggleItem key={child.id} node={child} onDelete={() => onChange({ ...node, children: node.children.filter(item => item.id !== child.id) })} onChange={next => onChange({ ...node, children: node.children.map(item => item.id === next.id ? next : item) })} />)}</div>
+      <button type="button" className="nested-toggle-add" onClick={() => onChange({ ...node, children: [...node.children, { id: crypto.randomUUID(), title: 'Nested toggle', body: '', children: [] }] })}>＋ Add nested toggle</button>
+    </div>}
+  </div>;
+}
+
+function NestedToggleBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
+  let nodes: NestedToggleNode[];
+  try { const parsed = JSON.parse(block.content); nodes = Array.isArray(parsed) ? parsed : []; } catch { nodes = []; }
+  const save = (next: NestedToggleNode[]) => onSave(block, JSON.stringify(next));
+  return <section className="nested-toggle-block">
+    <div className="nested-toggle-block-title">NESTED TOGGLES <span>{nodes.length} sections</span></div>
+    {nodes.map(node => <NestedToggleItem key={node.id} node={node} onChange={next => save(nodes.map(item => item.id === next.id ? next : item))} onDelete={() => save(nodes.filter(item => item.id !== node.id))} />)}
+    <button type="button" className="nested-toggle-add root" onClick={() => save([...nodes, { id: crypto.randomUUID(), title: 'New toggle', body: '', children: [] }])}>＋ Add toggle</button>
+  </section>;
+}
 
 function TaskBlock({ block, onSave }: { block: Block; onSave: (block: Block, content: string) => void }) {
   let task: { text: string; done: boolean; dueDate?: string; priority?: 'Low' | 'Medium' | 'High' };
@@ -137,6 +161,7 @@ function App() {
     { label: 'Math equation', detail: 'Displayed LaTeX equation', command: '/math', type: 24 },
     { label: 'Active recall', detail: 'Question with a hidden answer', command: '/recall', type: 25 },
     { label: 'Flashcard', detail: 'Flip between front and back', command: '/flashcard', type: 26 },
+    { label: 'Nested toggles', detail: 'Collapsible sections inside sections', command: '/nested-toggle', type: 27 },
   ];
   const editorSuggestions = editorMenu?.kind === 'slash'
     ? slashItems.filter(item => (item.label + ' ' + item.command).toLowerCase().includes(editorMenu.query.toLowerCase()))
@@ -297,7 +322,7 @@ function App() {
   }
   async function addBlock(type: number) {
     if (!pageId) return;
-    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 25 ? 'Question\nAnswer' : type === 26 ? JSON.stringify({ front: '', back: '' }) : type === 23 || type === 24 ? '\\frac{a}{b}' : '';
+    const defaultContent = type === 21 ? 'Toggle section\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 25 ? 'Question\nAnswer' : type === 26 ? JSON.stringify({ front: '', back: '' }) : type === 27 ? JSON.stringify([]) : type === 23 || type === 24 ? '\\frac{a}{b}' : '';
     const value = await createBlock(pageId, type, defaultContent, blocks.length);
     setBlocks(old => [...old, value]); setMenuOpen(false); await refreshQueue();
   }
@@ -317,10 +342,10 @@ function App() {
   }
   async function runSlashCommand(block: Block, raw: string) {
     const command = raw.trim().split(/\s+/)[0].toLowerCase();
-    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 24, '/equation': 24, '/recall': 25, '/flashcard': 26 };
+    const commands: Record<string, number> = { '/text': 0, '/paragraph': 0, '/h1': 1, '/h2': 2, '/h3': 3, '/todo': 7, '/task': 7, '/bullet': 8, '/numbered': 9, '/quote': 11, '/divider': 12, '/code': 13, '/inline-code': 15, '/image': 16, '/callout': 17, '/info': 17, '/danger': 18, '/warning': 19, '/example': 20, '/exercise': 20, '/toggle': 21, '/table': 22, '/math': 24, '/equation': 24, '/recall': 25, '/flashcard': 26, '/nested-toggle': 27, '/nested': 27 };
     const type = commands[command];
     if (type === undefined) return false;
-    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 25 ? 'Question\\nAnswer' : type === 26 ? JSON.stringify({ front: '', back: '' }) : type === 23 || type === 24 ? '\\frac{a}{b}' : '');
+    const content = raw.trim().slice(command.length).trim() || (type === 21 ? 'Toggle section\\nWrite details here…' : type === 22 ? JSON.stringify([['Column 1','Column 2'],['','']]) : type === 25 ? 'Question\\nAnswer' : type === 26 ? JSON.stringify({ front: '', back: '' }) : type === 27 ? JSON.stringify([]) : type === 23 || type === 24 ? '\\frac{a}{b}' : '');
     const updated = await updateBlock(block, content, type);
     setBlocks(old => old.map(item => item.id === block.id ? updated : item));
     await refreshQueue(); return true;
@@ -437,7 +462,7 @@ function App() {
           <div className="block-stack">
             {visibleBlocks.map(block => <div className="block-row" key={block.id}>
               {block.type === 8 ? <span className="bullet">•</span> : block.type === 9 ? <span className="number">{block.position + 1}.</span> : block.type === 7 ? <span className="todo-box">□</span> : <span className="block-handle">⋮⋮</span>}<button className="block-note" title={notes[block.id] || "Add a note"} onClick={() => saveBlockNote(block.id)} aria-label="Block note">ⓘ</button>{block.type !== 24 && <button className="block-delete" title="Delete block" aria-label="Delete block" onClick={() => void removeBlock(block)}><span>×</span></button>}
-              {block.type === 7 ? <TaskBlock block={block} onSave={editBlock} /> : block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 25 ? <ActiveRecallBlock block={block} onSave={editBlock} /> : block.type === 26 ? <FlashcardBlock block={block} onSave={editBlock} /> : [17,18,19,20].includes(block.type) ? <CalloutBlock block={block} onSave={editBlock} /> : block.type === 24 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void removeBlock(block)} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : String.fromCharCode(36, 36) + block.content + String.fromCharCode(36, 36)} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <><span className="heading-collapse-slot">{block.type >= 1 && block.type <= 3 && <button type="button" className="heading-collapse" aria-label={collapsedHeadings.has(block.id) ? 'Expand section' : 'Collapse section'} aria-expanded={!collapsedHeadings.has(block.id)} onClick={() => setCollapsedHeadings(old => { const next = new Set(old); if (next.has(block.id)) next.delete(block.id); else next.add(block.id); return next; })}>{collapsedHeadings.has(block.id) ? '▸' : '▾'}</button>}</span><RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type ' + String.fromCharCode(36, 36) + '…' + String.fromCharCode(36, 36) + ' for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table|math|equation|recall|flashcard)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /></> : <div className="block-editor-control">
+              {block.type === 7 ? <TaskBlock block={block} onSave={editBlock} /> : block.type === 21 ? <ToggleBlock block={block} onSave={editBlock} /> : block.type === 22 ? <TableBlock block={block} onSave={editBlock} /> : block.type === 25 ? <ActiveRecallBlock block={block} onSave={editBlock} /> : block.type === 26 ? <FlashcardBlock block={block} onSave={editBlock} /> : block.type === 27 ? <NestedToggleBlock block={block} onSave={editBlock} /> : [17,18,19,20].includes(block.type) ? <CalloutBlock block={block} onSave={editBlock} /> : block.type === 24 ? <MathBlock value={block.content} onChange={value => void editBlock(block, value)} onRemove={() => void removeBlock(block)} /> : block.type === 13 ? <CodeBlock value={block.content} theme="light" onChange={value => void editBlock(block, value)} autoIndent={autoIndent} autoCloseBrackets={autoCloseBrackets} /> : block.type === 23 ? <RichTextBlock value={block.content.includes('data-inline-equation') ? block.content : String.fromCharCode(36, 36) + block.content + String.fromCharCode(36, 36)} placeholder="Inline equation" className="legacy-math-inline" onChange={value => void editBlock(block, value)} /> : [0, 1, 2, 3, 11].includes(block.type) ? <><span className="heading-collapse-slot">{block.type >= 1 && block.type <= 3 && <button type="button" className="heading-collapse" aria-label={collapsedHeadings.has(block.id) ? 'Expand section' : 'Collapse section'} aria-expanded={!collapsedHeadings.has(block.id)} onClick={() => setCollapsedHeadings(old => { const next = new Set(old); if (next.has(block.id)) next.delete(block.id); else next.add(block.id); return next; })}>{collapsedHeadings.has(block.id) ? '▸' : '▾'}</button>}</span><RichTextBlock value={block.content} placeholder={block.type === 1 ? 'Heading 1' : block.type === 2 ? 'Heading 2' : block.type === 3 ? 'Heading 3' : 'Start writing… Type ' + String.fromCharCode(36, 36) + '…' + String.fromCharCode(36, 36) + ' for inline math.'} headingLevel={block.type === 1 ? 1 : block.type === 2 ? 2 : block.type === 3 ? 3 : undefined} className={`block-input type-${block.type}`} onChange={value => void editBlock(block, value)} onSlashCommand={command => { const match = command.match(/^\/(?:text|paragraph|h1|h2|h3|todo|task|bullet|numbered|quote|divider|code|inline-code|image|callout|info|danger|warning|example|exercise|toggle|table|math|equation|recall|flashcard|nested-toggle|nested)(?:\s|$)/); if (!match) return false; void runSlashCommand(block, command); return true; }} /></> : <div className="block-editor-control">
               <textarea
                 className={`block-input type-${block.type}`}
                 value={block.content}
