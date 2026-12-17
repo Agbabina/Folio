@@ -178,3 +178,22 @@
 .page-list{padding-bottom:12px}
 .sidebar-bottom{border-top:1px solid #f0edf3;padding-top:13px}
 @media(prefers-reduced-motion:reduce){.folio-flip-card,.folio-task,.nav-item,.workspace-item,.page-item{transition:none!important}}
+
+
+/* Recursive nested-toggle editor */
+.nested-toggle-block{flex:1;min-width:0;padding:13px;border:1px solid #e9e5ed;border-radius:12px;background:#fff}
+.nested-toggle-block-title{display:flex;justify-content:space-between;margin-bottom:9px;color:#8b7da0;font-size:9px;font-weight:800;letter-spacing:1px}
+.nested-toggle-block-title span{font-weight:500;letter-spacing:0;color:#aaa3b1}
+.nested-toggle-item{min-width:0;margin:5px 0 5px 8px;padding-left:9px;border-left:1px solid #eee9f3}
+.nested-toggle-heading{display:flex;align-items:center;gap:7px;min-width:0}
+.nested-toggle-arrow{width:25px;height:26px;border:0;border-radius:6px;background:#f7f4fa;color:#8a78a8;font-size:16px}
+.nested-toggle-heading input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:6px 2px;color:#494252;font-size:12px;font-weight:600}
+.nested-toggle-remove{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#b7aebd;opacity:.4}
+.nested-toggle-heading:hover .nested-toggle-remove{opacity:1}
+.nested-toggle-remove:hover{background:#fff0ef;color:#bd554b}
+.nested-toggle-body{margin:3px 0 9px 32px;padding:8px 10px;border-radius:8px;background:#fbfafd}
+.nested-toggle-body textarea{width:100%;min-height:42px;resize:vertical;border:0;outline:0;background:transparent;color:#625b6c;font:12px/1.6 inherit}
+.nested-toggle-children{margin-top:6px}
+.nested-toggle-add{margin:7px 0 0 32px;padding:6px 9px;border:1px solid #eee9f3;border-radius:7px;background:#fff;color:#837397;font-size:10px}
+.nested-toggle-add:hover{background:#f6f2fa;border-color:#d9cde8}
+.nested-toggle-add.root{margin-left:0}
