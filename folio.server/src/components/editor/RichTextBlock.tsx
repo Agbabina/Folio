@@ -160,7 +160,7 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     onUpdate: ({ editor: current }) => {
       const plainText = current.getText().trim();
       plainTextRef.current = plainText;
-      const match = plainText.match(/(?:^|\\s)\\/([^\\s]*)$/);
+      const match = plainText.match(/(?:^|\s)\/([^\s]*)$/);
       if (match) {
         const nextQuery = match[1];
         slashStateRef.current = { query: nextQuery };
