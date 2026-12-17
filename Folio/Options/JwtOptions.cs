@@ -13,7 +13,7 @@ public class JwtOptions
 
     public int AccessTokenMinutes { get; set; } = 10;
 
-    public int RefreshTokenInactivityDays { get; set; } = 30;
+    public int RefreshTokenInactivityDays { get; set; } = 60;
 
-    public int RefreshTokenAbsoluteDays { get; set; } = 90;
+    public int RefreshTokenAbsoluteDays { get; set; } = 60;
 }
