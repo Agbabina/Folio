@@ -116,3 +116,24 @@
 .folio-backlinks button{display:flex;flex-direction:column;gap:3px;width:100%;padding:8px;border:0;border-radius:7px;background:transparent;text-align:left}
 .folio-backlinks button:hover{background:#f1eef7}.folio-backlinks strong{font-size:11px;color:#615473}.folio-backlinks small{font-size:10px;color:#9b95a2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.folio-flashcard-fields{grid-template-columns:1fr}.folio-flashcard-fields label+label{border-left:0;border-top:1px solid #eeeaf2;padding:10px 0 0}}
+
+/* Folio usability pass */
+.block-delete{flex:0 0 26px;width:26px;height:26px;margin-top:2px;border:1px solid transparent;border-radius:7px;background:transparent;color:#b7aebd;opacity:0;transition:opacity .15s,background .15s,color .15s}
+.block-row:hover .block-delete,.block-delete:focus-visible{opacity:1}
+.block-delete:hover{background:#fff0ef;border-color:#f3d6d3;color:#bd554b}
+.block-delete span{font-size:19px;line-height:1}
+.sidebar-empty{padding:8px 10px;color:#aaa3b1;font-size:11px}
+.nav-item{transition:background .15s,color .15s}
+.page-list{max-height:42vh;overflow:auto;scrollbar-width:thin;padding-right:2px}
+.search-box:focus-within{border-color:#b8a7d4;box-shadow:0 0 0 3px #8e79b51a}
+.workspace-item,.page-item{transition:background .15s,color .15s}
+.math-mode-switch{display:flex;gap:4px;width:max-content;padding:3px;border:1px solid #ebe7f0;border-radius:8px;background:#f8f6fa;margin:8px 0 12px}
+.math-mode-switch button{display:flex;align-items:center;gap:6px;border:0;border-radius:6px;background:transparent;color:#8c8495;padding:7px 10px;font-size:10px}
+.math-mode-switch button.active{background:#fff;color:#66518e;box-shadow:0 1px 4px #251a3014}
+.math-block-actions .danger:hover{color:#bd554b;background:#fff0ef}
+.math-source-input{width:100%;resize:vertical;border:1px solid #e9e5ed;border-radius:9px;background:#fbfafc;color:#514c5a;padding:13px;font:12px/1.7 "Cascadia Code",Consolas,monospace;outline:none}
+.math-source-input:focus{border-color:#b6a7d0;box-shadow:0 0 0 3px #8e79b515}
+.math-preview-panel{min-height:110px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px 12px;border:1px solid #eeeaf2;border-radius:10px;background:#fcfbfd;overflow-x:auto}
+.math-preview-content{max-width:100%;font-size:19px;color:#393342}
+.block-row:hover .block-delete{opacity:1}
+@media(max-width:760px){.block-delete{opacity:.7}.block-note{opacity:.65}.page-list{max-height:35vh}}
