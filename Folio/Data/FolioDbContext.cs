@@ -16,6 +16,7 @@ public class FolioDbContext : DbContext
     public DbSet<Block> Blocks => Set<Block>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Project> Projects => Set<Project>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

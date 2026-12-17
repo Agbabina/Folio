@@ -1,4 +1,8 @@
 <Solution>
+  <Project Path="Folio.Client/Folio.Client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
   <Project Path="folio.server/folio.server.esproj">
     <Build />
     <Deploy />
