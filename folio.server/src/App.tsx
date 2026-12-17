@@ -221,7 +221,7 @@ function App() {
       values = [...values, blank, example];
     }
     setPages(values);
-    if (!pageId && values[0]) setPageId(values[0].id);
+    if (!pageId) setPageId(values.find(page => page.workspaceId === id)?.id || '');
   }, [pageId, desktopMode]);
   const refreshBlocks = useCallback(async (id: string) => {
     if (!id) { setBlocks([]); return; }
