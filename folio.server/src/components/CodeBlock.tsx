@@ -108,6 +108,7 @@ export function CodeBlock({ value, theme, onChange }: CodeBlockProps) {
       <div className="code-editor-surface">
         <CodeMirror
           value={value}
+          autoFocus
           height="260px"
           theme={theme}
           extensions={extensions}
