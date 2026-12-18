@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { GripVertical, Plus, Quote, Trash2, Image as ImageIcon } from 'lucide-react';
 import { CodeBlock } from './CodeBlock';
 import { MathBlock } from './MathBlock';
@@ -35,13 +35,13 @@ function parseSlashCommand(value: string): { type: BlockType; content: string } 
     '/h1': BlockType.Heading1, '/h2': BlockType.Heading2, '/h3': BlockType.Heading3,
     '/h4': BlockType.Heading4, '/h5': BlockType.Heading5, '/h6': BlockType.Heading6,
     '/todo': BlockType.Todo, '/bullet': BlockType.BulletedList,
-    '/number': BlockType.NumberedList, '/toggle': BlockType.Toggle,
+    '/number': BlockType.NumberedList, '/numbered': BlockType.NumberedList, '/toggle': BlockType.Toggle,
     '/quote': BlockType.Quote, '/divider': BlockType.Divider,
-    '/code': BlockType.Code, '/inlinecode': BlockType.InlineCode,
+    '/code': BlockType.Code, '/inlinecode': BlockType.InlineCode, '/inline-code': BlockType.InlineCode,
     '/image': BlockType.Image, '/info': BlockType.Information,
     '/danger': BlockType.DangerZone, '/warning': BlockType.Warning,
     '/example': BlockType.Example, '/inline-math': BlockType.InlineEquation,
-    '/math': BlockType.BlockEquation, '/latex': BlockType.BlockEquation
+    '/math': BlockType.BlockEquation, '/latex': BlockType.BlockEquation, '/display-math': BlockType.BlockEquation
   };
   if (exact[command] !== undefined) {
     const type = exact[command];
@@ -68,8 +68,16 @@ function handleSlashCommand(
 }
 
 export function BlockEditor({ pageTitle, onTitleChange, theme }: BlockEditorProps) {
-  const [blocks, setBlocks] = useState<FolioBlock[]>(initialBlocks);
+  const [blocks, setBlocks] = useState<FolioBlock[]>(() => [...initialBlocks, createBlock(BlockType.Paragraph)]);
   const [showPicker, setShowPicker] = useState(false);
+
+  useEffect(() => {
+    const firstEmpty = blocks[blocks.length - 1];
+    if (!firstEmpty) return;
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`#folio-block-${firstEmpty.id} .ProseMirror`)?.focus());
+    // Focus the ready-to-write paragraph once when a page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function updateBlock(id: string, patch: Partial<FolioBlock>) {
     setBlocks(current => current.map(block => block.id === id ? { ...block, ...patch } : block));
@@ -78,8 +86,20 @@ export function BlockEditor({ pageTitle, onTitleChange, theme }: BlockEditorProp
     setBlocks(current => current.filter(block => block.id !== id));
   }
   function addBlock(type: BlockType) {
-    setBlocks(current => [...current, createBlock(type)]);
+    const next = createBlock(type);
+    setBlocks(current => [...current, next]);
     setShowPicker(false);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`#folio-block-${next.id} .ProseMirror, #folio-block-${next.id} textarea, #folio-block-${next.id} .cm-content`)?.focus());
+  }
+
+  function insertParagraphAfter(id: string) {
+    const next = createBlock(BlockType.Paragraph);
+    setBlocks(current => {
+      const index = current.findIndex(block => block.id === id);
+      if (index < 0) return [...current, next];
+      return [...current.slice(0, index + 1), next, ...current.slice(index + 1)];
+    });
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(`#folio-block-${next.id} .ProseMirror`)?.focus()));
   }
 
   function renderBlock(block: FolioBlock) {
@@ -131,7 +151,12 @@ export function BlockEditor({ pageTitle, onTitleChange, theme }: BlockEditorProp
       <p className="document-subtitle">Ideas, definitions and proofs — organised as you think.</p>
       <div className="document-divider" />
       <div className="block-list">
-        {blocks.map((block, index) => <section className="editor-block" key={block.id}>
+        {blocks.map((block, index) => <section id={`folio-block-${block.id}`} className="editor-block" key={block.id} onKeyDown={event => {
+          if (event.key === 'Escape' && !event.defaultPrevented) {
+            event.preventDefault();
+            insertParagraphAfter(block.id);
+          }
+        }}>
           <div className="block-gutter"><button className="block-grip" title="Block handle" aria-label={\`Block ${index + 1}\`}><GripVertical size={16} /></button></div>
           <div className="block-content">{renderBlock(block)}</div>
           <div className="block-actions"><button className="block-action-button" onClick={() => removeBlock(block.id)} title="Delete block" aria-label="Delete block"><Trash2 size={14} /></button></div>
