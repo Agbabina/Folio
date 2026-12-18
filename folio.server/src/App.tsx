@@ -20,6 +20,10 @@ import './App.css';
 type Theme = 'light' | 'dark';
 type View = 'landing' | 'workspace' | 'settings';
 
+// Desktop builds launch with ?desktop=1 so they never require a cloud account.
+// The browser build keeps the normal sign-in flow.
+const isDesktopBuild = new URLSearchParams(window.location.search).get('desktop') === '1';
+
 const starterPages: WorkspacePage[] = [
   { id: 'number-theory', title: 'Number Theory', icon: '∑', favourite: true },
   { id: 'linear-algebra', title: 'Linear Algebra', icon: '▦', favourite: true },
@@ -85,7 +89,7 @@ function FolioApp() {
                 <ChevronRight size={14} />
                 <strong>{view === 'settings' ? 'Settings' : activePage?.title}</strong>
               </div>
-              <div className="topbar-actions"><button className="topbar-settings" onClick={() => void logout()}>Sign out</button>
+              <div className="topbar-actions">{!isDesktopBuild && <button className="topbar-settings" onClick={() => void logout()}>Sign out</button>}
                 <span className="preview-status"><span /> Preview mode</span>
                 <button className="icon-button topbar-icon" title="Search" aria-label="Search" onClick={() => document.querySelector<HTMLInputElement>('.sidebar-search input')?.focus()}><Search size={17} /></button>
                 <button className="icon-button topbar-icon" title="Notifications" aria-label="Notifications"><Bell size={17} /></button>
@@ -130,6 +134,7 @@ function FolioApp() {
 
 function AuthenticatedApp() {
   const { user, isLoading } = useAuth();
+  if (isDesktopBuild) return <FolioApp />;
   if (isLoading) return <div className="auth-loading"><span className="auth-brand-mark">f.</span><p>Preparing your workspace…</p></div>;
   if (!user) return <AuthPage />;
   return <FolioApp />;
