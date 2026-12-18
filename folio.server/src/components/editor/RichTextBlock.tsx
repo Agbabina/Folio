@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react';
 import { Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -6,23 +6,19 @@ import Underline from '@tiptap/extension-underline';
 import { Code, Sigma, Bold, Italic, Underline as UnderlineIcon } from 'lucide-react';
 
 function InlineMathNodeView({ node, selected }: NodeViewProps) {
-  const previewRef = useRef<HTMLSpanElement>(null);
   const latex = String(node.attrs.latex ?? '');
+  const [rendered, setRendered] = useState(false);
   useEffect(() => {
-    const element = previewRef.current;
+    const element = document.querySelector<HTMLElement>(`[data-latex-preview="${CSS.escape(latex)}"]`);
     if (!element || !window.MathJax?.typesetPromise) return;
     let cancelled = false;
-    const render = async () => {
-      window.MathJax?.typesetClear?.([element]);
-      element.textContent = `\\(${latex}\\)`;
-      try { await window.MathJax?.typesetPromise?.([element]); } catch { /* Keep source if the TeX expression is invalid. */ }
-      if (cancelled) window.MathJax?.typesetClear?.([element]);
-    };
-    void render();
+    element.textContent = `\\\\(${latex}\\\\)`;
+    window.MathJax.typesetClear?.([element]);
+    void window.MathJax.typesetPromise([element]).then(() => { if (!cancelled) setRendered(true); }).catch(() => { if (!cancelled) setRendered(false); });
     return () => { cancelled = true; window.MathJax?.typesetClear?.([element]); };
   }, [latex]);
   return <NodeViewWrapper as="span" className="folio-inline-equation" contentEditable={false} data-selected={selected ? 'true' : undefined}>
-    <span ref={previewRef}>{`\\(${latex}\\)`}</span>
+    <span data-latex-preview={latex}>{rendered ? undefined : `\\\\(${latex}\\\\)`}</span>
   </NodeViewWrapper>;
 }
 
@@ -47,7 +43,7 @@ const InlineEquation = Node.create({
       'data-inline-equation': '',
       'data-latex': latex,
       class: 'folio-inline-equation'
-    }), `\\(${latex}\\)`];
+    }), `\\\\(${latex}\\\\)`];
   },
   addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); }
 });
@@ -61,12 +57,44 @@ type Props = {
   onSlashCommand?: (command: string) => boolean;
 };
 
+const slashCommands = [
+  { command: '/text', label: 'Text', hint: 'Plain paragraph' },
+  { command: '/h1', label: 'Heading 1', hint: 'Large section heading' },
+  { command: '/h2', label: 'Heading 2', hint: 'Medium section heading' },
+  { command: '/h3', label: 'Heading 3', hint: 'Small section heading' },
+  { command: '/h4', label: 'Heading 4', hint: 'Heading level four' },
+  { command: '/h5', label: 'Heading 5', hint: 'Heading level five' },
+  { command: '/h6', label: 'Heading 6', hint: 'Heading level six' },
+  { command: '/todo', label: 'To-do', hint: 'Checkbox task' },
+  { command: '/bullet', label: 'Bulleted list', hint: 'Unordered list' },
+  { command: '/number', label: 'Numbered list', hint: 'Ordered list' },
+  { command: '/toggle', label: 'Toggle', hint: 'Collapsible content' },
+  { command: '/quote', label: 'Quote', hint: 'Quoted text' },
+  { command: '/divider', label: 'Divider', hint: 'Visual separator' },
+  { command: '/code', label: 'Code', hint: 'Syntax-highlighted code' },
+  { command: '/inlinecode', label: 'Inline code', hint: 'Code in a sentence' },
+  { command: '/image', label: 'Image', hint: 'Add an image' },
+  { command: '/info', label: 'Information', hint: 'Definition or context' },
+  { command: '/warning', label: 'Warning', hint: 'Important caution' },
+  { command: '/danger', label: 'Danger', hint: 'Critical warning' },
+  { command: '/example', label: 'Example', hint: 'Worked example' },
+  { command: '/inline-math', label: 'Inline math', hint: 'Equation in a sentence' },
+  { command: '/math', label: 'Display math', hint: 'Standalone LaTeX equation' },
+  { command: '/latex', label: 'LaTeX', hint: 'Standalone LaTeX equation' }
+];
+
 export function RichTextBlock({ value, onChange, placeholder = 'Start writing…', headingLevel, inlineCodeOnly = false, onSlashCommand }: Props) {
+  const [slashQuery, setSlashQuery] = useState('');
+  const [slashOpen, setSlashOpen] = useState(false);
+  const [activeCommand, setActiveCommand] = useState(0);
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, codeBlock: false }),
     Underline,
     InlineEquation
   ], []);
+  const filteredCommands = useMemo(() => slashCommands.filter(item =>
+    (item.command + ' ' + item.label + ' ' + item.hint).toLowerCase().includes(slashQuery.toLowerCase())
+  ), [slashQuery]);
 
   const editor = useEditor({
     extensions,
@@ -74,13 +102,7 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     immediatelyRender: false,
     onCreate: ({ editor: current }) => {
       if (headingLevel) current.commands.setNode('heading', { level: headingLevel });
-      if (inlineCodeOnly) {
-        if (current.getText().length > 0 && !current.getHTML().includes('<code>')) {
-          current.chain().selectAll().toggleCode().setTextSelection(0).run();
-        } else if (current.getText().length === 0) {
-          current.chain().focus().toggleCode().run();
-        }
-      }
+      if (inlineCodeOnly && current.getText().length === 0) current.chain().focus().toggleCode().run();
     },
     editorProps: {
       attributes: {
@@ -91,12 +113,48 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     },
     onUpdate: ({ editor: current }) => {
       const plainText = current.getText().trim();
-      if (plainText.startsWith('/') && onSlashCommand?.(plainText)) return;
+      const slashMatch = plainText.match(/^\\/([a-z-]*)$/i);
+      if (slashMatch && !inlineCodeOnly) {
+        setSlashQuery(slashMatch[1]);
+        setSlashOpen(true);
+        setActiveCommand(0);
+      } else {
+        setSlashOpen(false);
+      }
       onChange(current.getHTML());
     }
   });
 
   if (!editor) return <div className="folio-rich-text-loading" />;
+
+  function chooseSlashCommand(command: string) {
+    const handled = onSlashCommand?.(command) ?? false;
+    if (handled) {
+      setSlashOpen(false);
+      setSlashQuery('');
+    }
+  }
+
+  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!slashOpen) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      setActiveCommand(index => filteredCommands.length ? (index + direction + filteredCommands.length) % filteredCommands.length : 0);
+      return;
+    }
+    if ((event.key === 'Enter' || event.key === 'Tab') && filteredCommands.length) {
+      event.preventDefault();
+      event.stopPropagation();
+      chooseSlashCommand(filteredCommands[activeCommand]?.command ?? filteredCommands[0].command);
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setSlashOpen(false);
+    }
+  }
 
   function insertMath() {
     const latex = window.prompt('Enter inline LaTeX', 'x^2 + y^2 = z^2');
@@ -106,7 +164,22 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     }).run();
   }
 
-  return <div className="folio-rich-text-shell">
+  return <div className="folio-rich-text-shell" onKeyDown={handleEditorKeyDown}>
+    {slashOpen && !inlineCodeOnly && <div className="folio-slash-menu" role="listbox" aria-label="Block commands">
+      <div className="folio-slash-menu-heading">INSERT BLOCK <kbd>↑</kbd><kbd>↓</kbd><kbd>Tab</kbd></div>
+      {filteredCommands.map((item, index) => <button
+        type="button"
+        role="option"
+        aria-selected={index === activeCommand}
+        className={index === activeCommand ? 'active' : ''}
+        key={item.command}
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => chooseSlashCommand(item.command)}
+      >
+        <span><strong>{item.label}</strong><small>{item.hint}</small></span><kbd>{item.command}</kbd>
+      </button>)}
+      {filteredCommands.length === 0 && <p className="folio-slash-empty">No matching command.</p>}
+    </div>}
     <div className="folio-inline-toolbar" contentEditable={false}>
       {!inlineCodeOnly && <>
         <button type="button" title="Bold" aria-label="Bold" onClick={() => editor.chain().focus().toggleBold().run()} className={editor.isActive('bold') ? 'active' : ''}><Bold size={14} /></button>
