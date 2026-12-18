@@ -167,7 +167,7 @@ export function BlockEditor({ pageTitle, onTitleChange, theme }: BlockEditorProp
         <button className="insert-toolbar-toggle" onClick={() => setShowPicker(open => !open)} aria-label="Show all block types"><Plus size={16} /></button>
         {showPicker && <BlockPicker onSelect={addBlock} onClose={() => setShowPicker(false)} />}
       </div>
-      <div className="editor-bottom-hint">Use the block picker to add content · Inline code and math are available in text formatting.</div>
+      <div className="editor-bottom-hint">Type / for blocks · ↑ / ↓ to navigate · Tab to insert · Esc for a new text block</div>
     </div>
   </div>;
 }
