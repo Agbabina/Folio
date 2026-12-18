@@ -66,6 +66,7 @@ export function MathBlock({ value, onChange, onRemove }: MathBlockProps) {
         </div>
       </div>
       <textarea
+        autoFocus
         className="math-source-input"
         value={value}
         onChange={(event) => onChange(event.target.value)}
