@@ -48,3 +48,94 @@
 .folio-slash-menu button>kbd { padding:3px 5px; border:1px solid var(--border); border-radius:4px; color:var(--text-muted); font-size:9px; }
 .folio-slash-empty { padding:12px; color:var(--text-muted); font-size:11px; text-align:center; }
 .editor-block:focus-within .block-gutter { opacity:.35; }
+
+
+/* Inline math composer and keyboard-first inline formatting */
+.folio-inline-math-dialog {
+  position: absolute;
+  z-index: 60;
+  top: 34px;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+  width: min(430px, calc(100vw - 42px));
+  padding: 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: 0 16px 44px rgba(0,0,0,.2);
+}
+.folio-inline-math-dialog label {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+}
+.folio-inline-math-dialog input {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: 12px "Cascadia Code", Consolas, monospace;
+}
+.folio-inline-math-dialog input:focus { border-color: var(--accent); }
+.folio-inline-math-dialog > div {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+.folio-inline-math-dialog kbd {
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+.folio-inline-math-dialog button {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+  font-weight: 650;
+}
+.folio-rich-text code {
+  display: inline;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-soft);
+  color: var(--accent-strong);
+  font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  font-size: .9em;
+  white-space: break-spaces;
+}
+.folio-inline-equation {
+  vertical-align: baseline;
+  border-radius: 4px;
+}
+.folio-inline-equation[data-selected="true"] {
+  outline: 2px solid var(--accent-border);
+  background: var(--accent-soft);
+}
+.folio-slash-menu button:focus-visible,
+.folio-inline-toolbar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.folio-slash-menu kbd,
+.code-editor-hint kbd {
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: 9px ui-monospace, monospace;
+}

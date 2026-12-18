@@ -103,7 +103,7 @@ export function CodeBlock({ value, theme, onChange }: CodeBlockProps) {
           </select>
           <ChevronDown size={12} />
         </label>
-        <span className="code-editor-hint">Tab to indent <span>·</span> Auto-close brackets</span>
+        <span className="code-editor-hint"><kbd>Ctrl</kbd> + <kbd>Space</kbd> suggestions <span>·</span> <kbd>Tab</kbd> indent <span>·</span> Bracket matching</span>
       </div>
       <div className="code-editor-surface">
         <CodeMirror

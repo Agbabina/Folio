@@ -93,6 +93,9 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
   const [slashQuery, setSlashQuery] = useState('');
   const [slashOpen, setSlashOpen] = useState(false);
   const [activeCommand, setActiveCommand] = useState(0);
+  const [mathInputOpen, setMathInputOpen] = useState(false);
+  const [mathInput, setMathInput] = useState('x^2 + y^2 = z^2');
+  const mathInputRef = useRef<HTMLInputElement>(null);
   const extensions = useMemo(() => [
     StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, codeBlock: false }),
     Underline,
@@ -134,14 +137,56 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
   if (!editor) return <div className="folio-rich-text-loading" />;
 
   function chooseSlashCommand(command: string) {
-    const handled = onSlashCommand?.(command) ?? false;
-    if (handled) {
-      setSlashOpen(false);
-      setSlashQuery('');
+    setSlashOpen(false);
+    setSlashQuery('');
+
+    // These are inline editor actions: they must not convert the entire paragraph
+    // into a separate block. The slash token is the only text in this paragraph.
+    if (command === '/inlinecode') {
+      editor.chain().focus().selectAll().deleteSelection().toggleCode().run();
+      return;
     }
+    if (command === '/inline-math') {
+      editor.chain().focus().selectAll().deleteSelection().run();
+      setMathInput('x^2 + y^2 = z^2');
+      setMathInputOpen(true);
+      requestAnimationFrame(() => mathInputRef.current?.focus());
+      return;
+    }
+
+    const handled = onSlashCommand?.(command) ?? false;
+    if (!handled) editor.chain().focus().run();
+  }
+
+  function commitInlineMath() {
+    const latex = mathInput.trim();
+    if (!latex) {
+      setMathInputOpen(false);
+      editor.chain().focus().run();
+      return;
+    }
+    editor.chain().focus().insertContent({
+      type: 'inlineEquation',
+      attrs: { latex }
+    }).run();
+    setMathInputOpen(false);
+    setMathInput('');
   }
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape' && mathInputOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setMathInputOpen(false);
+      editor.chain().focus().run();
+      return;
+    }
+    if (event.key === 'Escape' && slashOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setSlashOpen(false);
+      return;
+    }
     if (!slashOpen) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -155,19 +200,12 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
       chooseSlashCommand(filteredCommands[activeCommand]?.command ?? filteredCommands[0].command);
       return;
     }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      setSlashOpen(false);
-    }
   }
 
   function insertMath() {
-    const latex = window.prompt('Enter inline LaTeX', 'x^2 + y^2 = z^2');
-    if (latex?.trim()) editor.chain().focus().insertContent({
-      type: 'inlineEquation',
-      attrs: { latex: latex.trim() }
-    }).run();
+    setMathInput('x^2 + y^2 = z^2');
+    setMathInputOpen(true);
+    requestAnimationFrame(() => mathInputRef.current?.focus());
   }
 
   return <div className="folio-rich-text-shell" onKeyDown={handleEditorKeyDown}>
@@ -195,6 +233,26 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
       <button type="button" title="Inline code" aria-label="Inline code" onClick={() => editor.chain().focus().toggleCode().run()} className={editor.isActive('code') ? 'active' : ''}><Code size={14} /></button>
       {!inlineCodeOnly && <button type="button" title="Insert inline equation" aria-label="Insert inline equation" onClick={insertMath}><Sigma size={14} /></button>}
     </div>
+    {mathInputOpen && <form className="folio-inline-math-dialog" onSubmit={event => { event.preventDefault(); commitInlineMath(); }}>
+      <label htmlFor="folio-inline-math-source">Insert inline LaTeX</label>
+      <input
+        ref={mathInputRef}
+        id="folio-inline-math-source"
+        value={mathInput}
+        onChange={event => setMathInput(event.target.value)}
+        placeholder="e.g. \\frac{a}{b}"
+        spellCheck={false}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            setMathInputOpen(false);
+            editor.chain().focus().run();
+          }
+        }}
+      />
+      <div><kbd>Enter</kbd> insert <kbd>Esc</kbd> cancel</div>
+      <button type="submit">Insert equation</button>
+    </form>}
     <EditorContent editor={editor} />
   </div>;
 }

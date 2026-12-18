@@ -664,3 +664,72 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .setting-status { margin-top: 3px; }
   .document-meta-row { align-items: start; flex-direction: column; }
 }
+
+
+/* Consistent dark surfaces for writing, maths, code and command suggestions */
+[data-theme="dark"] .document-cover-art,
+[data-theme="dark"] .folio-slash-menu,
+[data-theme="dark"] .folio-block-picker,
+[data-theme="dark"] .folio-inline-math-dialog,
+[data-theme="dark"] .math-block-card,
+[data-theme="dark"] .code-block-card {
+  color-scheme: dark;
+}
+[data-theme="dark"] .folio-rich-text,
+[data-theme="dark"] .folio-rich-text p,
+[data-theme="dark"] .folio-rich-text li {
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .folio-rich-text h1,
+[data-theme="dark"] .folio-rich-text h2,
+[data-theme="dark"] .folio-rich-text h3,
+[data-theme="dark"] .folio-rich-text h4,
+[data-theme="dark"] .folio-rich-text h5,
+[data-theme="dark"] .folio-rich-text h6 {
+  color: var(--text-primary);
+}
+[data-theme="dark"] .folio-rich-text code,
+[data-theme="dark"] .folio-inline-equation {
+  background-color: #292e38;
+  color: #ffb18b;
+}
+[data-theme="dark"] .math-preview-panel {
+  background: #1a1e25;
+}
+[data-theme="dark"] .math-preview-content,
+[data-theme="dark"] .math-preview-content mjx-container {
+  color: #f0f0ee;
+}
+[data-theme="dark"] .folio-inline-math-dialog input,
+[data-theme="dark"] .folio-block-picker > input {
+  background: #191d24;
+  color: #f0f0ee;
+  border-color: #3a404b;
+}
+[data-theme="dark"] .folio-slash-menu button:hover,
+[data-theme="dark"] .folio-slash-menu button.active,
+[data-theme="dark"] .folio-block-picker-list button:hover {
+  background: #303641;
+}
+[data-theme="dark"] .code-editor-surface .cm-editor,
+[data-theme="dark"] .code-editor-surface .cm-scroller {
+  background: #171a20;
+  color: #e8eaf0;
+}
+[data-theme="dark"] .code-editor-surface .cm-gutters {
+  background: #171a20;
+  color: #737d8b;
+  border-color: #303641;
+}
+[data-theme="dark"] .code-editor-surface .cm-activeLine,
+[data-theme="dark"] .code-editor-surface .cm-activeLineGutter {
+  background: #252b35;
+}
+[data-theme="dark"] .code-editor-surface .cm-selectionBackground {
+  background: #3a4658;
+}
+[data-theme="dark"] .code-editor-hint kbd {
+  background: #20242b;
+  border-color: #3a404b;
+  color: #a4a7af;
+}
