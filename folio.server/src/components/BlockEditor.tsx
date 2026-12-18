@@ -139,7 +139,7 @@ export function BlockEditor({ pageTitle, onTitleChange, theme }: BlockEditorProp
       [BlockType.Example, ['example', 'Example']]
     ]);
     const callout = calloutTypes.get(block.type);
-    if (callout) return <div className="folio-callout" data-kind={callout[0]}><span className="folio-callout-label">{callout[1]}</span><textarea className="folio-block-textarea" value={block.content} onChange={event => updateBlock(block.id, { content: event.target.value })} placeholder={\`Write your ${callout[1].toLowerCase()}…\`} rows={2} /></div>;
+    if (callout) return <div className="folio-callout" data-kind={callout[0]}><span className="folio-callout-label">{callout[1]}</span><textarea className="folio-block-textarea" value={block.content} onChange={event => updateBlock(block.id, { content: event.target.value })} placeholder={`Write your ${callout[1].toLowerCase()}…`} rows={2} /></div>;
     return <RichTextBlock value={block.content} onChange={content => updateBlock(block.id, { content })} />;
   }
 
@@ -157,7 +157,7 @@ export function BlockEditor({ pageTitle, onTitleChange, theme }: BlockEditorProp
             insertParagraphAfter(block.id);
           }
         }}>
-          <div className="block-gutter"><button className="block-grip" title="Block handle" aria-label={\`Block ${index + 1}\`}><GripVertical size={16} /></button></div>
+          <div className="block-gutter"><button className="block-grip" title="Block handle" aria-label={`Block ${index + 1}`}><GripVertical size={16} /></button></div>
           <div className="block-content">{renderBlock(block)}</div>
           <div className="block-actions"><button className="block-action-button" onClick={() => removeBlock(block.id)} title="Delete block" aria-label="Delete block"><Trash2 size={14} /></button></div>
         </section>)}
