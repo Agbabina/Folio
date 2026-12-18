@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #fff;
+  --fg: #1d1d1f;
+  --soft: #eee;
+  --accent: #4f46e5;
+  color-scheme: light;
+}
+
+  :root.dark {
+    --bg: #17171a;
+    --fg: #eee;
+    --soft: #2a2a30;
+    --accent: #8b83ff;
+    color-scheme: dark;
+  }
+
+@layer base {
+  body {
+    margin: 0;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+  }
+
+  button, input, textarea {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    border-radius: .6rem;
+    background: var(--soft);
+    padding: .5rem .75rem;
+  }
+
+  button {
+    cursor: pointer;
+    transition: translate .2s, scale .15s;
+  }
+
+    button:active {
+      scale: .95;
+    }
+
+  a {
+    cursor: pointer;
+  }
+
+  .active {
+    font-weight: 700;
+    color: var(--accent);
+  }
+}
+
+.hold {
+  position: relative;
+  overflow: hidden;
+}
+
+  .hold span {
+    position: relative;
+  }
+
+.hold {
+  touch-action: none;
+  user-select: none;
+}
+
+.progress {
+  height: 2.5rem;
+  background: var(--accent);
+  color: #fff;
+  justify-self: center;
+  width: 100%;
+  transition: width .3s, height .3s;
+}
+
+  .progress.busy {
+    height: .5rem;
+    padding: 0;
+    background: linear-gradient(90deg, var(--soft) 30%, var(--accent) 50%, var(--soft) 70%) 0 / 200%;
+    animation: slide 1s linear infinite;
+  }
+
+.pills {
+  display: grid;
+  grid-template-columns: repeat(var(--count), 1fr);
+  position: relative;
+  background: var(--soft);
+  border-radius: 2rem;
+  padding: .25rem;
+}
+
+  .pills button {
+    background: none;
+    position: relative;
+    border-radius: 2rem;
+  }
+
+    .pills button.on {
+      color: #fff;
+    }
+
+.glide {
+  position: absolute;
+  inset: .25rem auto .25rem .25rem;
+  width: calc((100% - .5rem) / var(--count));
+  background: var(--accent);
+  border-radius: 2rem;
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform .35s cubic-bezier(.3, 1.4, .5, 1);
+}
+
+.toggle {
+  width: 3rem;
+  height: 1.7rem;
+  padding: .2rem;
+  border-radius: 2rem;
+}
+
+  .toggle span {
+    display: block;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 1rem;
+    background: var(--accent);
+    transition: transform .3s cubic-bezier(.3, 1.5, .5, 1), width .15s;
+  }
+
+  .toggle:active span {
+    width: 1.7rem;
+  }
+
+  .toggle[aria-checked='true'] span {
+    transform: translateX(1.3rem);
+  }
+
+  .toggle[aria-checked='true']:active span {
+    transform: translateX(.9rem);
+  }
+
+.heart {
+  background: none;
+  padding: 0;
+}
+
+.outline {
+  fill: none;
+  stroke: #e5484d;
+  stroke-width: 1.5;
+}
+
+.liquid {
+  fill: #e5484d;
+  animation: wave 1.5s linear infinite;
+}
+
+.odometer {
+  display: inline-flex;
+  line-height: 1;
+}
+
+.digit {
+  height: 1em;
+  overflow: hidden;
+}
+
+.reel {
+  display: block;
+}
+
+.digit i {
+  display: block;
+  height: 1em;
+  font-style: normal;
+}
+
+
+.menu {
+  transform-origin: top left;
+  animation: pop .18s ease-out;
+}
+
+.block {
+  animation: fade .3s;
+}
+
+  .block.lifted {
+    z-index: 3;
+    background: var(--bg);
+    box-shadow: 0 12px 30px #0005;
+    border-radius: .75rem;
+  }
+
+.type-1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.type-13 {
+  font-family: monospace;
+}
+
+.skeleton {
+  height: 3rem;
+  margin: .5rem 0;
+  border-radius: .6rem;
+  background: linear-gradient(90deg, var(--soft) 30%, var(--bg) 50%, var(--soft) 70%) 0 / 200%;
+  animation: slide 1.2s linear infinite;
+}
+
+
+@keyframes slide {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes wave {
+  to {
+    transform: translateX(24px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(.6);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: wipe .5s ease-in;
+}
+
+@keyframes wipe {
+  from {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+
+  to {
+    clip-path: circle(150% at var(--x) var(--y));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::view-transition-new(root) {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}
+
+.hold i {
+  position: absolute;
+  inset: 0;
+  background: #e5484d;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.toasts {
+  @apply fixed bottom-4 right-4 z-50 grid gap-2;
+}
+
+.toast {
+  @apply shadow-lg;
+}
+
+.toast-in {
+  animation: rise .3s ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}

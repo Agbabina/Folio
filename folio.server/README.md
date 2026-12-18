@@ -1,75 +1,70 @@
-# React + TypeScript + Vite
+# Folio frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The Folio client is a React 19 + TypeScript + Vite application.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From this directory:
 
-## React Compiler
+\`\`\`powershell
+pnpm install --prefer-offline
+pnpm dev
+\`\`\`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Vite starts the development server. The existing Vite proxy forwards requests under \`/api\` to the ASP.NET Core API at \`https://localhost:7079\`.
 
-## Expanding the ESLint configuration
+Create a production build with:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+\`\`\`powershell
+pnpm build
+\`\`\`
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Run the linter with:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+\`\`\`powershell
+pnpm lint
+\`\`\`
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+The \`dev\` and \`build\` scripts copy the MathJax browser components from the installed package into \`public/mathjax\`. This keeps equation rendering local instead of loading it from a CDN.
 
-```
+## Frontend dependencies
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| Package | Purpose |
+| --- | --- |
+| \`@uiw/react-codemirror\` | React wrapper for CodeMirror 6 |
+| \`@codemirror/view\` | Editor view and theme extensions used by the code editor |
+| \`@codemirror/lang-javascript\` | JavaScript and TypeScript syntax |
+| \`@codemirror/lang-python\` | Python syntax |
+| \`@codemirror/lang-cpp\` | C and C++ syntax |
+| \`@codemirror/lang-json\` | JSON syntax |
+| \`@codemirror/lang-sql\` | SQL syntax |
+| \`mathjax\` | Local TeX/LaTeX mathematics rendering |
+| \`lucide-react\` | Consistent application icons |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+No Tailwind, animation library, or UI component framework is required. The design system is expressed in the application's CSS.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## UI structure
 
-```
+- \`src/App.tsx\`: application shell and landing/workspace/settings navigation
+- \`src/components/LandingPage.tsx\`: product landing page
+- \`src/components/WorkspaceSidebar.tsx\`: workspace navigation and page list
+- \`src/components/BlockEditor.tsx\`: page canvas and slash-command handling
+- \`src/components/CodeBlock.tsx\`: CodeMirror editor, language selector and editor controls
+- \`src/components/MathBlock.tsx\`: LaTeX source and MathJax preview
+- \`src/components/SettingsPanel.tsx\`: appearance and editor preferences
+- \`src/App.css\`: Folio visual system, layouts and responsive rules
+
+## Slash commands
+
+- \`/code\`: insert a CodeMirror block
+- \`/x3\`: expand a variable power to \`x^{3}\`
+- \`/sigma= range:n, index:i\`: expand to a summation from 1 to \(n\)
+- \`/\\frac{a}{b}\`: insert the entered TeX into a display-equation block
+- \`/math\` or \`/latex\`: create an empty display-equation block
+- \`/h1 Title\` and \`/quote Text\`: create a heading or quote
+
+The short commands are conveniences. The equation block accepts general TeX math source, not only the examples above. MathJax supports a broad set of TeX math commands and environments; arbitrary custom macros and every package from a full LaTeX desktop distribution are not automatically available.
+
+## Current integration boundary
+
+This branch establishes the frontend UI and local editor behavior. The workspace and block data in this first UI pass are sample client state; authentication, API-backed workspace/page/block persistence, durable offline storage, sync conflict handling, file uploads and sharing are not wired into these screens yet. Those should be integrated against the existing ASP.NET Core endpoints in a separate pass, without replacing the API.

@@ -1,3 +1,23 @@
-@font-face{font-family:"Space Grotesk";src:url("/fonts/SpaceGrotesk-VariableFont_wght.ttf") format("truetype");font-style:normal;font-weight:300 700;font-display:swap}
-:root{font-family:var(--folio-font,'Space Grotesk'),Arial,ui-sans-serif,system-ui,sans-serif;color:#25252d;background:#f8f8f7;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;font-optical-sizing:auto;font-weight:400}
-*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;font-family:var(--folio-font,Inter),Arial,ui-sans-serif,system-ui,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #b8a7ff;outline-offset:2px}::selection{background:#e6defe;color:#34235f}#root{min-height:100vh}
+/*
+ * Keep system fonts local so the workspace remains usable without a network connection.
+ * Segoe UI is the native Windows UI font; the remaining entries cover other platforms.
+ */
+:root {
+  font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  color: #24262b;
+  background: #f7f6f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; scroll-behavior: smooth; }
+body { min-width: 320px; min-height: 100vh; margin: 0; }
+button, input, textarea, select { font-family: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+#root { min-height: 100vh; }
+::selection { background: rgba(232, 102, 53, .2); }

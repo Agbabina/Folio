@@ -9,57 +9,36 @@ import { EditorView } from '@codemirror/view';
 import { ChevronDown, Copy, MoreHorizontal } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
-type CodeLanguage = 'typescript' | 'tsx' | 'javascript' | 'jsx' | 'csharp' | 'java' | 'cpp' | 'c' | 'python' | 'json' | 'sql' | 'html' | 'css' | 'razor';
+type CodeLanguage = 'typescript' | 'javascript' | 'python' | 'cpp' | 'json' | 'sql';
 
 type CodeBlockProps = {
   value: string;
   theme: Theme;
   onChange: (value: string) => void;
-  autoIndent?: boolean;
-  autoCloseBrackets?: boolean;
 };
 
 const languageLabels: Record<CodeLanguage, string> = {
   typescript: 'TypeScript',
-  tsx: 'TSX · React + TypeScript',
   javascript: 'JavaScript',
-  jsx: 'JSX · React + JavaScript',
   python: 'Python',
-  csharp: 'C#',
-  java: 'Java',
   cpp: 'C++',
-  c: 'C',
   json: 'JSON',
-  sql: 'SQL',
-  html: 'HTML',
-  css: 'CSS',
-  razor: 'Razor'
+  sql: 'SQL'
 };
 
-export function CodeBlock({ value, theme, onChange, autoIndent = true, autoCloseBrackets = true }: CodeBlockProps) {
-  const [language, setLanguage] = useState<CodeLanguage>(() => {
-    const saved = localStorage.getItem('folio.code-language') as CodeLanguage | null;
-    return saved && Object.prototype.hasOwnProperty.call(languageLabels, saved) ? saved : 'typescript';
-  });
+export function CodeBlock({ value, theme, onChange }: CodeBlockProps) {
+  const [language, setLanguage] = useState<CodeLanguage>('typescript');
   const [copied, setCopied] = useState(false);
 
   const languageExtension = useMemo(() => {
     switch (language) {
-      case 'javascript': return javascript({ jsx: false });
-      case 'jsx': return javascript({ jsx: true });
-      case 'tsx': return javascript({ typescript: true, jsx: true });
-      case 'typescript': return javascript({ typescript: true, jsx: false });
+      case 'javascript': return javascript();
       case 'python': return python();
-      case 'csharp':
-      case 'java':
-      case 'cpp':
-      case 'c': return cpp();
-      case 'html':
-      case 'css':
-      case 'razor': return javascript();
+      case 'cpp': return cpp();
       case 'json': return json();
       case 'sql': return sql();
-      default: return javascript({ typescript: true, jsx: false });
+      case 'typescript':
+      default: return javascript({ typescript: true, jsx: true });
     }
   }, [language]);
 
@@ -94,7 +73,7 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
     }
   }, { dark: theme === 'dark' }), [theme]);
 
-  const extensions = useMemo(() => [languageExtension, editorTheme, EditorView.lineWrapping], [languageExtension, editorTheme, autoIndent, autoCloseBrackets]);
+  const extensions = useMemo(() => [languageExtension, editorTheme, EditorView.lineWrapping], [languageExtension, editorTheme]);
 
   async function copyCode() {
     try {
@@ -112,24 +91,25 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
         <div className="code-window-controls" aria-label="Editor window controls">
           <span className="control-red" /><span className="control-green" /><span className="control-blue" />
         </div>
-        <div className="code-file-name"><span className="code-file-dot" /> untitled.{language === 'typescript' ? 'ts' : language === 'tsx' ? 'tsx' : language === 'javascript' ? 'js' : language === 'jsx' ? 'jsx' : language === 'python' ? 'py' : language === 'csharp' ? 'cs' : language === 'java' ? 'java' : language === 'cpp' ? 'cpp' : language === 'c' ? 'c' : language}</div>
+        <div className="code-file-name"><span className="code-file-dot" /> untitled.{language === 'typescript' ? 'ts' : language === 'javascript' ? 'js' : language === 'python' ? 'py' : language === 'cpp' ? 'cpp' : language}</div>
         <button className="code-icon-button" onClick={copyCode} title="Copy code" aria-label="Copy code">{copied ? 'Copied' : <Copy size={14} />}</button>
         <button className="code-icon-button" title="More code actions" aria-label="More code actions"><MoreHorizontal size={16} /></button>
       </div>
       <div className="code-editor-toolbar">
         <label className="code-language-select">
           <span>LANGUAGE</span>
-          <select value={language} onChange={(event) => { const next = event.target.value as CodeLanguage; setLanguage(next); localStorage.setItem('folio.code-language', next); }}>
+          <select value={language} onChange={(event) => setLanguage(event.target.value as CodeLanguage)}>
             {Object.entries(languageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
           <ChevronDown size={12} />
         </label>
-        <span className="code-editor-hint">Tab to indent <span>·</span> Auto-close brackets</span>
+        <span className="code-editor-hint"><kbd>Ctrl</kbd> + <kbd>Space</kbd> suggestions <span>·</span> <kbd>Tab</kbd> indent <span>·</span> Bracket matching</span>
       </div>
       <div className="code-editor-surface">
         <CodeMirror
           value={value}
-          height={String(Math.max(96, Math.min(320, value.split('\n').length * 24 + 28))) + 'px'}
+          autoFocus
+          height="260px"
           theme={theme}
           extensions={extensions}
           indentWithTab
@@ -137,8 +117,8 @@ export function CodeBlock({ value, theme, onChange, autoIndent = true, autoClose
             lineNumbers: true,
             highlightActiveLineGutter: true,
             foldGutter: true,
-            indentOnInput: autoIndent,
-            closeBrackets: autoCloseBrackets,
+            indentOnInput: true,
+            closeBrackets: true,
             bracketMatching: true,
             autocompletion: true,
             highlightActiveLine: true,

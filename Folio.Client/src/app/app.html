@@ -1,0 +1,75 @@
+<app-toasts />
+<header class="flex items-center gap-3 mb-4">
+  <h1 class="flex-1 text-3xl font-bold" [decode]="title()"></h1>
+  <squash-toggle label="Dark mode" [on]="dark()" (flipped)="toggleDark($event)" />
+  <liquid-heart />
+  @if (auth.session()) { <button magnetic (click)="logout()">Log out</button> }
+</header>
+
+@if (!auth.session()) {
+<form class="mx-auto grid max-w-xs gap-3" (submit)="$event.preventDefault()">
+  <pill-tabs [options]="['Log in', 'Register']" [value]="mode()" (picked)="mode.set($event)" />
+  @if (mode() === 'Register') {
+  <input name="name" placeholder="Name" [(ngModel)]="form.displayName">
+  }
+  <input name="email" type="email" placeholder="Email" [(ngModel)]="form.email">
+  <input name="password" type="password" placeholder="Password (12+ characters)" [(ngModel)]="form.password">
+  <progress-button [label]="mode()" [busy]="busy()" (pressed)="signIn()" />
+</form>
+} @else {
+<div class="flex flex-col gap-8 md:flex-row">
+  <nav class="flex flex-col gap-2 md:w-56">
+    <button magnetic (click)="addWorkspace()">+ Workspace</button>
+    @for (w of workspaces(); track w.id) {
+    <a tabindex="0" [class.active]="w.id === workspaceId()"
+       (click)="openWorkspace(w.id)" (keydown.enter)="openWorkspace(w.id)">{{ w.name }}</a>
+    }
+    @if (workspaceId()) {
+    <input class="w-24 transition-all focus:w-full" type="search" placeholder="Search" aria-label="Search pages"
+           [value]="search()" (input)="search.set($any($event.target).value)">
+    <button magnetic (click)="addPage()">+ Page</button>
+    <small><odometer [value]="found().length" /> pages</small>
+    @for (p of found(); track p.id) {
+    <a tabindex="0" [class.active]="p.id === pageId()"
+       (click)="openPage(p.id)" (keydown.enter)="openPage(p.id)">{{ p.title }}</a>
+    }
+    }
+  </nav>
+  <main class="flex-1">
+    @if (pageId()) {
+    <hold-button label="Hold to delete page" (confirmed)="trashPage()" />
+    @if (loading()) {
+    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    }
+    @for (b of blocks(); track b.id; let i = $index) {
+    <div class="block relative my-2 flex items-center gap-3">
+      <button class="handle cursor-grab touch-none" aria-label="Move block" dragLift (dropped)="move(b, $event)"
+              (keydown.arrowup)="move(b, i - 1)" (keydown.arrowdown)="move(b, i + 1)">
+        ⠿
+      </button>
+      <div class="relative">
+        <button (click)="menuFor.set(menuFor() === b.id ? '' : b.id)"
+                [attr.aria-expanded]="menuFor() === b.id">
+          Aa
+        </button>
+        @if (menuFor() === b.id) {
+        <div class="menu absolute left-0 top-full z-10 grid min-w-32 rounded-xl bg-(--bg) p-1 shadow-xl">
+          @for (t of types; track t[0]) {
+          <button [class.active]="t[0] === b.type"
+                  (click)="save(b, { type: t[0] }); menuFor.set('')">
+            {{ t[1] }}
+          </button>
+          }
+        </div>
+        }
+      </div>
+      <textarea #text rows="2" class="flex-1" [class]="'type-' + b.type" [value]="b.content"
+                (change)="save(b, { content: text.value })"></textarea>
+      <hold-button (confirmed)="remove(b.id)" />
+    </div>
+    }
+    <button magnetic (click)="addBlock()">+ Block</button>
+    }
+  </main>
+</div>
+}
