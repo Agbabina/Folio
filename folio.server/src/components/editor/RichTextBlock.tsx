@@ -14,7 +14,7 @@ function InlineMathNodeView({ node, selected }: NodeViewProps) {
     const render = async () => {
       if (!window.MathJax?.typesetPromise) return;
       window.MathJax.typesetClear?.([element]);
-      element.textContent = \`\\(${latex}\\)\`;
+      element.textContent = '\\(' + latex + '\\)';
       try { await window.MathJax.typesetPromise([element]); } catch { /* Keep the original TeX source visible. */ }
     };
     void render();
@@ -25,7 +25,7 @@ function InlineMathNodeView({ node, selected }: NodeViewProps) {
     };
   }, [latex]);
   return <NodeViewWrapper as="span" className="folio-inline-equation" contentEditable={false} data-selected={selected ? 'true' : undefined}>
-    <span ref={previewRef}>{\`\\(${latex}\\)\`}</span>
+    <span ref={previewRef}>{'\\(' + latex + '\\)'}</span>
   </NodeViewWrapper>;
 }
 const InlineEquation = Node.create({
@@ -49,7 +49,7 @@ const InlineEquation = Node.create({
       'data-inline-equation': '',
       'data-latex': latex,
       class: 'folio-inline-equation'
-    }), `\\\\(${latex}\\\\)`];
+    }), '\\(' + latex + '\\)'];
   },
   addNodeView() { return ReactNodeViewRenderer(InlineMathNodeView); }
 });
