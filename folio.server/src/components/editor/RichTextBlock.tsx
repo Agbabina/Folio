@@ -6,22 +6,28 @@ import Underline from '@tiptap/extension-underline';
 import { Code, Sigma, Bold, Italic, Underline as UnderlineIcon } from 'lucide-react';
 
 function InlineMathNodeView({ node, selected }: NodeViewProps) {
+  const previewRef = useRef<HTMLSpanElement>(null);
   const latex = String(node.attrs.latex ?? '');
-  const [rendered, setRendered] = useState(false);
   useEffect(() => {
-    const element = document.querySelector<HTMLElement>(`[data-latex-preview="${CSS.escape(latex)}"]`);
-    if (!element || !window.MathJax?.typesetPromise) return;
-    let cancelled = false;
-    element.textContent = `\\\\(${latex}\\\\)`;
-    window.MathJax.typesetClear?.([element]);
-    void window.MathJax.typesetPromise([element]).then(() => { if (!cancelled) setRendered(true); }).catch(() => { if (!cancelled) setRendered(false); });
-    return () => { cancelled = true; window.MathJax?.typesetClear?.([element]); };
+    const element = previewRef.current;
+    if (!element) return;
+    const render = async () => {
+      if (!window.MathJax?.typesetPromise) return;
+      window.MathJax.typesetClear?.([element]);
+      element.textContent = \`\\(${latex}\\)\`;
+      try { await window.MathJax.typesetPromise([element]); } catch { /* Keep the original TeX source visible. */ }
+    };
+    void render();
+    window.addEventListener('mathjax-ready', render);
+    return () => {
+      window.removeEventListener('mathjax-ready', render);
+      window.MathJax?.typesetClear?.([element]);
+    };
   }, [latex]);
   return <NodeViewWrapper as="span" className="folio-inline-equation" contentEditable={false} data-selected={selected ? 'true' : undefined}>
-    <span data-latex-preview={latex}>{rendered ? undefined : `\\\\(${latex}\\\\)`}</span>
+    <span ref={previewRef}>{\`\\(${latex}\\)\`}</span>
   </NodeViewWrapper>;
 }
-
 const InlineEquation = Node.create({
   name: 'inlineEquation',
   group: 'inline',
@@ -113,7 +119,7 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     },
     onUpdate: ({ editor: current }) => {
       const plainText = current.getText().trim();
-      const slashMatch = plainText.match(/^\\/([a-z-]*)$/i);
+      const slashMatch = plainText.match(/^\/([a-z-]*)$/i);
       if (slashMatch && !inlineCodeOnly) {
         setSlashQuery(slashMatch[1]);
         setSlashOpen(true);
