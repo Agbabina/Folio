@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from '@tiptap/react';
 import { Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
@@ -135,7 +135,7 @@ export function RichTextBlock({ value, onChange, placeholder = 'Start writing…
     }
   }
 
-  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!slashOpen) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
